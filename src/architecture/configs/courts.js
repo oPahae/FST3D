@@ -77,7 +77,7 @@ export const BUVETTE_PROFS = cfg('BUVETTE_PROFS', {
     { match: { side: ['N', 'E'] }, ground: 'blank', plinth: false, coping: 'trim' },   // v0.7e: sides glued to Block D / Administration
     { match: {}, ground: 'windows', plinth: false, coping: 'trim' },
   ],
-  doors: [{ side: 'S', at: 0.5, width: 2.4, height: 2.5, steps: 2, canopy: false }],
+  doors: [{ side: 'S', at: 0.5, width: 2.4, height: 2.5, steps: 2, canopy: false, enter: 'profs' }],
   provenance: { footprint: 'inferred: empty space between IT Learning Campus, Administration and Block D', facade: 'verified (user photo "buvette profs")' },
   notes: 'Staff cafeteria (v0.7c).',
 });

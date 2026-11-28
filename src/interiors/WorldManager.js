@@ -7,9 +7,10 @@ import { buildAmphi } from './amphi.js';
 import { buildD04 } from './d04.js';
 import { buildBuvette } from './buvette.js';
 import { buildFoot } from './foot.js';
+import { buildProfs } from './profs.js';
 
-const BUILDERS = { library: buildLibrary, amphi: buildAmphi, d04: buildD04, buvette: buildBuvette, foot: buildFoot };
-const WORLD_NAMES = { library: 'Bibliothèque', amphi: 'Amphithéâtre', d04: 'Salle D04', buvette: 'Buvette', foot: 'Terrain de foot' };
+const BUILDERS = { library: buildLibrary, amphi: buildAmphi, d04: buildD04, buvette: buildBuvette, foot: buildFoot, profs: buildProfs };
+const WORLD_NAMES = { library: 'Bibliothèque', amphi: 'Amphithéâtre', d04: 'Salle D04', buvette: 'Buvette', foot: 'Terrain de foot', profs: 'Buvette des profs' };
 
 /**
  * Switches the player between the campus and the interior worlds.
@@ -90,6 +91,7 @@ export class WorldManager {
     this.mode = mode;
     this.player.keys.clear();
     this.player.avatar.visible = false;
+    if (document.exitPointerLock) document.exitPointerLock();
     this.player.camOverride = mode.cam;
     this.hud.showPrompt(null);
   }
@@ -98,6 +100,7 @@ export class WorldManager {
     this.player.camOverride = null; this.player.avatar.visible = true;
     this.player._camInit = false; this.player.keys.clear();
     this.camera.fov = 55; this.camera.updateProjectionMatrix();
+    this.player.avatar.visible = this.player.view !== 'first';
   }
   /** Keyboard routing: true = the active mode owns the key. */
   captureKey(e) { return this.mode ? this.mode.onKey(e) : false; }

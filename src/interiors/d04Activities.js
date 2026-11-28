@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { icon } from '../ui/icons.js';
 
 /**
  * Activities of room D04.
@@ -180,7 +181,7 @@ export function createPcMode(mgr, st) {
   pc.innerHTML = `
     <div class="scr boot on"><div class="logo"><i></i><i></i><i></i><i></i></div><div class="spin"></div></div>
     <div class="scr login"><div class="av"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5Z"/></svg></div><div class="nm">FSTS</div>
-      <div class="pw"><input type="password" placeholder="Mot de passe" autocomplete="off" spellcheck="false"><button class="go">➜</button></div><div class="err"></div>
+      <div class="pw"><input type="password" placeholder="Mot de passe" autocomplete="off" spellcheck="false"><button class="go">${icon('arrowRight')}</button></div><div class="err"></div>
       <div class="note">Mot de passe :<br><b>${PASSWORD}</b></div></div>
     <div class="scr desk"><iframe title="pahae.online" src="about:blank" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
 </div>`;
@@ -204,7 +205,7 @@ export function createPcMode(mgr, st) {
   };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryLogin(); e.stopPropagation(); if (e.key === 'Escape') end(); });
   pc.querySelector('.go').addEventListener('click', tryLogin);
-  hintBar('<b>Échap</b> : se lever · si le site reste blanc : <a href="'+SITE+'" target="_blank" rel="noopener" style="color:#ffd25a">ouvrir pahae.online dans un onglet ↗</a>');
+  hintBar('<b>Échap</b> : se lever · si le site reste blanc : <a href="'+SITE+'" target="_blank" rel="noopener" style="color:#ffd25a">ouvrir pahae.online dans un onglet '+icon('external')+'</a>');
   function end() { clearTimeout(t0); window.removeEventListener('resize', layout); pc.remove(); hintBar(''); mgr.endMode(); }
   return {
     cam,

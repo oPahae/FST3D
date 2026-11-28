@@ -12,7 +12,10 @@ export class Player {
     this.vy = 0;
     this.grounded = true;
     this.camYaw = 0;          // 0 = looking north (-z)
-    this.camPitch = 0.28;
+    this.camPitch = 0.28;     // >0: camera above looking down, <0: looking up at the sky (free, +-1.5 rad)
+    this.view = 'third';      // 'third' | 'first' (V)
+    this.sens = 1; this.invertY = false; this.baseFov = 55; this.bobScale = 1; this.keymap = { forward: 'z', back: 's', left: 'q', right: 'd', run: 'shift', jump: ' ' };
+    this.speedMul = 1; this.shake = 0; this.dead = false;
     this.camDist = 6.2;
     this.ceilingFn = null;
     this.camOverride = null;
@@ -79,14 +82,27 @@ export class Player {
 
   teleport(x, z, yaw = 0) {
     this.pos.set(x, this.c.groundHeight(x, z), z);
-    this.vy = 0; this.grounded = true; this.camYaw = yaw; this.facing = yaw; this._camInit = false;
+    this.vy = 0; this.vx = 0; this.vz = 0; this.grounded = true; this.camYaw = yaw; this.facing = yaw; this._camInit = false;
     this.avatar.position.copy(this.pos); this.avatar.rotation.y = yaw;
   }
 
+  /** mouse deltas are accumulated and applied in full once per frame (constant sensitivity); bogus spikes are dropped */
   look(dx, dy) {
-    this.camYaw -= dx * 0.006;
-    this.camPitch = Math.max(-0.1, Math.min(1.2, this.camPitch + dy * 0.005));
+    if (Math.abs(dx) > 300 || Math.abs(dy) > 300) return;   // pointer-lock glitch (cursor warp): ignore
+    this._lx = (this._lx || 0) + dx; this._ly = (this._ly || 0) + dy;
   }
+  _applyLook() {
+    const ax = Math.max(-160, Math.min(160, this._lx || 0)), ay = Math.max(-160, Math.min(160, this._ly || 0));
+    this._lx = 0; this._ly = 0;
+    this.camYaw -= ax * 0.0016 * this.sens;
+    this.camPitch = Math.max(-1.5, Math.min(1.5, this.camPitch + ay * 0.0016 * this.sens * (this.invertY ? -1 : 1)));
+  }
+  /** unit vector the player looks along (camera direction) */
+  lookDir(out = new THREE.Vector3()) {
+    const lp = -this.camPitch, c = Math.cos(lp);
+    return out.set(-Math.sin(this.camYaw) * c, Math.sin(lp), -Math.cos(this.camYaw) * c);
+  }
+  eye(out = new THREE.Vector3()) { return out.set(this.pos.x, this.pos.y + 1.62, this.pos.z); }
 
   update(dt, camera) {
     if (this.camOverride) {   // first-person activity (board, PC): the camera is driven from outside, the avatar stays put
@@ -95,35 +111,45 @@ export class Player {
       camera.position.copy(o.pos); camera.lookAt(o.target);
       return;
     }
+    this._applyLook();
     const k = this.keys;
-    const fwd = (k.has('z') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0);
-    const str = (k.has('d') ? 1 : 0) - (k.has('q') ? 1 : 0);
-    const turn = (k.has('arrowleft') ? 1 : 0) - (k.has('arrowright') ? 1 : 0);
-    this.camYaw += turn * 1.8 * dt;
+    const km = this.keymap, run = k.has(km.run);
+    const fwd = (k.has(km.forward) || k.has('arrowup') ? 1 : 0) - (k.has(km.back) || k.has('arrowdown') ? 1 : 0);
+    const str = (k.has(km.right) ? 1 : 0) - (k.has(km.left) ? 1 : 0);
+    if (this.dead) { k.clear(); }
 
-    let moving = false;
+    // momentum: ramp up quickly, glide a little after the keys are released (smooth braking)
+    this.vx = this.vx || 0; this.vz = this.vz || 0;
+    let tx = 0, tz = 0;
     if (fwd || str) {
-      const sp = (k.has('shift') ? RUN : WALK);
+      const sp = (run ? RUN : WALK) * this.speedMul;
       const fx = -Math.sin(this.camYaw), fz = -Math.cos(this.camYaw), rx = Math.cos(this.camYaw), rz = -Math.sin(this.camYaw);
       let dx = fx * fwd + rx * str, dz = fz * fwd + rz * str;
       const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-      const total = sp * dt, steps = Math.max(1, Math.ceil(total / 0.2));
-      for (let i = 0; i < steps; i++) {
-        const nx = this.pos.x + (dx * total) / steps, nz = this.pos.z + (dz * total) / steps;
-        this._tryMove(nx, nz);
-      }
+      tx = dx * sp; tz = dz * sp;
       this.facing = lerpAngle(this.facing, Math.atan2(-dx, -dz), Math.min(1, dt * 12));
-      this.speed = sp; moving = true;
-    } else this.speed = 0;
+    }
+    const kk = (tx || tz) ? 11 : 4.2, f = 1 - Math.exp(-kk * dt);
+    this.vx += (tx - this.vx) * f; this.vz += (tz - this.vz) * f;
+    if (!(tx || tz) && Math.hypot(this.vx, this.vz) < 0.15) { this.vx = 0; this.vz = 0; }
+    const spd = Math.hypot(this.vx, this.vz);
+    let moving = false;
+    if (spd > 0.05) {
+      const total = spd * dt, steps = Math.max(1, Math.ceil(total / 0.2));
+      for (let i = 0; i < steps; i++) this._tryMove(this.pos.x + (this.vx * dt) / steps, this.pos.z + (this.vz * dt) / steps);
+      moving = spd > 0.4;
+    }
+    this.speed = spd;
 
-    if (k.has(' ') && this.grounded) { this.vy = JUMP; this.grounded = false; }
+    if (k.has(km.jump) && this.grounded) { this.vy = JUMP; this.grounded = false; }
     this.vy -= GRAV * dt;
     this.pos.y += this.vy * dt;
     const gh = this.c.groundHeight(this.pos.x, this.pos.z);
     if (this.pos.y <= gh) { this.pos.y = gh; this.vy = 0; this.grounded = true; } else if (this.pos.y > gh + 0.05) this.grounded = false;
 
     // animation: blended idle / walk / run / jump, knees and elbows bend, body bobs and leans into the run
-    const running = moving && k.has('shift');
+    const running = moving && run;
+    this.avatar.visible = this.view !== 'first';
     this.mv = (this.mv || 0) + ((moving ? 1 : 0) - (this.mv || 0)) * Math.min(1, dt * 10);
     this.rb = (this.rb || 0) + ((running ? 1 : 0) - (this.rb || 0)) * Math.min(1, dt * 6);
     this.air = (this.air || 0) + ((this.grounded ? 0 : 1) - (this.air || 0)) * Math.min(1, dt * 12);
@@ -143,6 +169,9 @@ export class Player {
       a.sh.rotation.z = sgn * (0.06 + 0.35 * this.air);
     };
     armSwing(this.armL, p, -1); armSwing(this.armR, p + Math.PI, 1);
+    this.eat = (this.eat || 0) + ((this.eating ? 1 : 0) - (this.eat || 0)) * Math.min(1, dt * 9);
+    if (this.eat > 0.01) { this.armR.sh.rotation.x += this.eat * 1.15; this.armR.sh.rotation.z -= this.eat * 0.25; this.armR.el.rotation.x = Math.max(this.armR.el.rotation.x, this.eat * (1.75 + Math.sin(this.idle * 16) * 0.18)); this.head.rotation.x += Math.sin(this.idle * 16) * 0.06 * this.eat; }
+    if (this.swingAmt) { this.armR.sh.rotation.x += this.swingAmt * 2.1; this.armR.el.rotation.x = Math.max(this.armR.el.rotation.x, 0.3); }
     const bob = Math.abs(Math.sin(p)) * (0.035 + 0.04 * rb) * mv, breathe = Math.sin(this.idle * 2.2) * 0.006 * (1 - mv);
     this.body.position.y = 0.95 + bob + breathe - 0.0;
     this.body.position.y -= (0.04 + 0.05 * rb) * mv * 0.5;
@@ -153,26 +182,47 @@ export class Player {
     this.avatar.position.copy(this.pos);
     this.avatar.rotation.y = this.facing;
     // wider field of view when running
-    const wantFov = 55 + 6 * rb;
-    if (Math.abs(camera.fov - wantFov) > 0.02) { camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 5); camera.updateProjectionMatrix(); }
+    const wantFov = this.baseFov + 6 * rb;
+    if (!this._fov) this._fov = this.baseFov;
+    this._fov += (wantFov - this._fov) * Math.min(1, dt * 5);
+    this._bob = (this._bob || 0) + dt * (moving ? this.speed * 1.55 : 0);
+    const bm = this.mv * (1 - this.air) * (1 + 0.6 * rb) * this.bobScale;                       // view bobbing amount
+    this._bobAmt = bm;
+    camera.fov = this._fov; camera.updateProjectionMatrix();   // view bobbing sways the camera only: the FOV never pulses
 
-    // follow camera with a 2D obstacle check so it does not end up inside walls
-    const head = new THREE.Vector3(this.pos.x, this.pos.y + 1.6, this.pos.z);
-    const cp = Math.cos(this.camPitch), sp2 = Math.sin(this.camPitch);
-    const want = new THREE.Vector3(head.x + Math.sin(this.camYaw) * cp * this.camDist, head.y + sp2 * this.camDist, head.z + Math.cos(this.camYaw) * cp * this.camDist);
-    let t = 1;
-    for (let i = 1; i <= 14; i++) {
-      const f = i / 14, x = head.x + (want.x - head.x) * f, z = head.z + (want.z - head.z) * f, y = head.y + (want.y - head.y) * f;
-      if (this.c.blocked(x, z, 0.25) && y < 12) { t = Math.max(0.12, (i - 1.5) / 14); break; }
+    // camera: free look (yaw/pitch). First person = eyes; third person = behind the player along the view direction, kept out of walls
+    const dir = this.lookDir(this._dir || (this._dir = new THREE.Vector3()));
+    let cam;
+    if (this.view === 'first') {
+      cam = this.eye(this._eye || (this._eye = new THREE.Vector3()));
+      const cy = this.ceilingFn ? this.ceilingFn(cam.x, cam.z) : this.ceilingY;
+      if (cy < 1e6) cam.y = Math.min(cam.y, cy - 0.15);
+      this._camInit = false;
+      camera.position.copy(cam);
+    } else {
+      const head = new THREE.Vector3(this.pos.x, this.pos.y + 1.6, this.pos.z);
+      const OFF = 0.7;   // camera pushed to the right so the character sits left of the aim crosshair
+      const want = new THREE.Vector3(head.x - dir.x * this.camDist + Math.cos(this.camYaw) * OFF, head.y - dir.y * this.camDist, head.z - dir.z * this.camDist - Math.sin(this.camYaw) * OFF);
+      let t = 1;
+      for (let i = 1; i <= 14; i++) {
+        const f = i / 14, x = head.x + (want.x - head.x) * f, z = head.z + (want.z - head.z) * f, y = head.y + (want.y - head.y) * f;
+        if (this.c.blocked(x, z, 0.25) && y < 12) { t = Math.max(0.12, (i - 1.5) / 14); break; }
+      }
+      const target = new THREE.Vector3(head.x + (want.x - head.x) * t, head.y + (want.y - head.y) * t, head.z + (want.z - head.z) * t);
+      target.y = Math.max(target.y, this.c.groundHeight(target.x, target.z) + 0.4);
+      const cy = this.ceilingFn ? this.ceilingFn(target.x, target.z) : this.ceilingY;
+      if (cy < 1e6) target.y = Math.min(target.y, cy - 0.25);
+      this._cam.copy(target); this._camInit = true;
+      camera.position.copy(this._cam);
     }
-    const target = new THREE.Vector3(head.x + (want.x - head.x) * t, head.y + (want.y - head.y) * t, head.z + (want.z - head.z) * t);
-    target.y = Math.max(target.y, this.c.groundHeight(target.x, target.z) + 0.5);
-    const cy = this.ceilingFn ? this.ceilingFn(target.x, target.z) : this.ceilingY;
-    if (cy < 1e6) target.y = Math.min(target.y, cy - 0.25);
-    if (!this._camInit) { this._cam.copy(target); this._camInit = true; }
-    this._cam.lerp(target, Math.min(1, dt * 10));
-    camera.position.copy(this._cam);
-    camera.lookAt(head.x, head.y - 0.1, head.z);
+    if (this._bobAmt > 0.001) {   // view bobbing: vertical step bounce + gentle sway and roll
+      const bm = this._bobAmt, ph = this._bob, f = this.view === 'first' ? 1 : 0.45;
+      camera.position.y += Math.abs(Math.sin(ph)) * 0.07 * bm * f - 0.03 * bm * f;
+      camera.position.x += Math.cos(this.camYaw) * Math.sin(ph) * 0.035 * bm * f; camera.position.z -= Math.sin(this.camYaw) * Math.sin(ph) * 0.035 * bm * f;
+    }
+    if (this.shake > 0.001) { camera.position.x += (Math.random() - 0.5) * this.shake; camera.position.y += (Math.random() - 0.5) * this.shake; camera.position.z += (Math.random() - 0.5) * this.shake; this.shake *= Math.max(0, 1 - dt * 4); }
+    camera.lookAt(camera.position.x + dir.x, camera.position.y + dir.y, camera.position.z + dir.z);
+    if (this._bobAmt > 0.001) camera.rotateZ(Math.sin(this._bob) * 0.006 * this._bobAmt);
   }
 
   _tryMove(nx, nz) {

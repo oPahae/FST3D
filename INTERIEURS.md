@@ -51,3 +51,45 @@ Debug : `?world=library|amphi|d04&slot=0` démarre directement dans un intérieu
 - Terrain de foot : la porte de sortie est du même côté et à la même position que la porte d'entrée.
 - Buvette : triangle d'entrée décalé d'environ 1,9 m vers la gauche (devant la 2e porte).
 - Écran D04 : la vidéo est affichée telle quelle (sans éclairage ni correction de luminosité). Bouton « Lumière » dans la barre latérale (ou touche **L**) pour éteindre/allumer la salle ; la lumière revient en quittant l'écran.
+
+## v9 — Phase RPG
+- **Contrôles** : la caméra se contrôle uniquement à la souris (cliquer sur le jeu pour capturer le curseur ; regard libre, jusqu'au ciel). **V** bascule vue 3e personne / vue yeux. Les flèches ne tournent plus la caméra.
+- **Inventaire (9 cases)** : 1–9 ou molette ; **clic gauche** = utiliser (manger/boire 2 s, recharger le Gun) ; **clic droit** = attaquer avec l'objet (épée, tir, lancer d'Ender Pearl). **R** ouvre l'inventaire (glisser‑déposer). Départ : Wooden sword (damage 2) + 5 pommes. Piles de 64 : pommes, Golden/Enchanted Golden Apple, potions, Ender Pearl.
+- **Stats** : santé 10, faim 10 (‑1 / 15 s), régénération lente quand la faim est pleine, damage de base 1. Nom + damage de l'objet affichés 3 s au changement. Effets (Strength, Speed, Invisibility, Regeneration, Untouchable) + timers en haut à droite.
+- **Minimap** (bas droite) : carte du secteur proche, monstres = cercles rouges.
+- **9 boss** dans l'ordre : Tal7a 20, Polfan 30, Po3iyad 40, Shipani 60, 3apod 50, 9ash9ashi 70, L7arti 80, Pnmkhlof 100, Nasserdine 200 (de plus en plus grands). Pouvoirs implémentés comme décrit (potions de poison, marteau + séisme toutes les 5 s, électricité, invocations toutes les 30 s, gun, téléportation, feu, épée, boules d'énergie, régénération, obscurité). Le boss apparaît à un endroit aléatoire accessible ; sa barre de vie est en haut de l'écran avec « Stage n/9 ».
+- Monstres/boss uniquement dans le monde extérieur. Monstre tué = 1 diamant ; boss tué = diamants = sa santé.
+- **Tofi9** (Buvette des profs, nouvelle porte avec triangle) : boutique en diamants (liste complète du cahier des charges).
+- Transition entre stages ; après le 9e boss : le Doyen Abdelmajid FARCHI, médaille d'or et « The End ».
+
+## v9.1
+- Minimap plus large (≈140 m de rayon) ; Buvette des profs = point vert (collé au bord si loin). Distance au boss en mètres sous sa barre de vie.
+- Regard à la souris actif dès le début (sans clic), capture du curseur automatique à la première touche/clic ; caméra sans lissage (plus réactive) ; personnage décalé à gauche du crosshair.
+- Clic gauche = attaquer (il faut viser la cible avec le crosshair), clic droit = utiliser. Manger/boire = animation (bras/objet vers la bouche), plus de barre de progression.
+- Touches 1–9 par code physique (sans Maj sur AZERTY). Barres santé/faim/boss redessinées.
+- Mort : le boss garde sa place et sa vie, le stage ne recommence pas. Monstres/boss voient à ~400 m.
+
+## v9.2
+- Souris : deltas accumulés et appliqués une fois par frame (légèrement lissés), sensibilité réduite ; noms de lieux masqués par défaut (O pour les afficher) et ombres/pixel ratio allégés pour la fluidité.
+- Régénération ×2 (1 PV / 2,5 s), perte de faim ÷2 (‑1 / 30 s). Ender Pearl : clic droit. Pnmkhlof 300 PV, Nasserdine 500 PV.
+- Gun à 0/8 : disparaît. Case « X » dans l'inventaire : y déposer un objet le jette. Bouton « Rejouer » cliquable (curseur libéré).
+
+## v9.3
+- View bobbing : rebond vertical, léger balancement, roulis et pulsation du FOV en marchant (plus fort en courant, plus marqué en vue yeux).
+- Souris : sensibilité constante (deltas appliqués tels quels, plus de lissage) ; les sauts parasites du pointer-lock (> 300 px par événement) sont ignorés pour éviter les rotations de 180°.
+- Portée d'attaque au corps à corps doublée (5,4 m).
+
+## v9.4 — Paramètres (Échap) & view bobbing
+- Le view bobbing ne fait plus varier le FOV : uniquement balancement (hauteur, côté, roulis).
+- Échap ouvre/ferme le menu Paramètres (le jeu est en pause) : sensibilité souris, inversion axe Y, FOV, intensité du bobbing, remappage des touches (avancer, reculer, gauche, droite, courir, sauter, interagir, vue, inventaire, noms), valeurs par défaut.
+- Réglages sauvegardés dans le navigateur (localStorage `fst-settings`) ; la bande d'aide en bas suit les touches choisies.
+
+## v9.5 — Paramètres refaits, freinage, icônes SVG
+- Paramètres : panneau latéral (onglets « Souris & vue » / « Touches »), curseurs, interrupteur, touches façon clavier ; tout s'applique en direct (le FOV se voit immédiatement derrière le panneau), aucun bouton d'enregistrement (sauvegarde automatique), bouton « Par défaut ».
+- Déplacement avec inertie : accélération rapide, glissement court et progressif après relâchement (`Player.js`, vx/vz).
+- Plus aucun emoji : jeu d'icônes SVG maison dans `src/ui/icons.js` (diamant, ballon, ampoule, lune, ticket, boissons/plats de la buvette…).
+
+## v9.6 — Bosses, monstres et items redessinés
+- `src/game/mobs.js` : humanoïde détaillé (manches, gants, bottes, genouillères, ceinture, yeux, sourcils, crocs) + identité propre à chaque boss (bandeau/barbe Tal7a, capuche et fioles Polfan, casque à cornes Po3iyad, cheveux d'éclairs Shipani, chapeau/manteau 3apod, cheveux de flammes 9ash9ashi, armure/bouclier L7arti, couronne Pnmkhlof, cornes/anneau violet Nasserdine) avec cape qui ondule et orbes qui tournent.
+- Monstres : 3 variantes aléatoires (diablotin à cornes et queue, brute à pointes et défenses, crâne masqué).
+- Items : icônes 64 px ombrées/contournées (épées, pommes, perle, pistolet, potions, diamant) et modèles 3D plus détaillés (lame biseautée, garde dorée, pommeau, pomme avec feuille, fiole de verre…).

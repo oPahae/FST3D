@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Interior } from './Interior.js';
+import { icon } from '../ui/icons.js';
 
 /**
  * Mini football pitch (door beside the lighting pole): artificial turf, white markings, two goals with nets, fenced.
@@ -121,14 +122,14 @@ export function buildFoot({ mats, tex }, mgr) {
       // goal line crossing
       const crossed = g.d < 0 ? (pz >= g.gz && S.z < g.gz) : (pz <= g.gz && S.z > g.gz);
       if (crossed && !S.scored && Math.abs(S.x - CX) < GW && S.y < GH) {
-        S.scored = true; S.timer = 2.6; S.goals++; mgr.hud.banner(`BUT ! ⚽  (${S.goals})`); updHud();
+        S.scored = true; S.timer = 2.6; S.goals++; mgr.hud.banner(`BUT !  (${S.goals})`); updHud();
       }
     }
   };
 
   // ---- HUD (hint + score) -------------------------------------------------------------------------------------------------------
   let hud = null;
-  const updHud = () => { if (hud) hud.innerHTML = `⚽ <b>Buts : ${S.goals}</b> &nbsp;·&nbsp; courez dans le ballon pour dribbler &nbsp;·&nbsp; <b>K</b> tirer &nbsp;·&nbsp; <b>Maj</b> sprint`; };
+  const updHud = () => { if (hud) hud.innerHTML = `${icon('ball')} <b>Buts : ${S.goals}</b> &nbsp;·&nbsp; courez dans le ballon pour dribbler &nbsp;·&nbsp; <b>K</b> tirer &nbsp;·&nbsp; <b>Maj</b> sprint`; };
   it.onEnter = () => {
     if (!hud) { hud = document.createElement('div'); hud.style.cssText = 'position:absolute;left:50%;bottom:56px;transform:translateX(-50%);background:rgba(14,18,24,.8);color:#cfd6de;font:12px system-ui,sans-serif;padding:5px 12px;border-radius:8px;pointer-events:none;z-index:30'; document.body.appendChild(hud); }
     hud.style.display = ''; updHud(); reset(); S.init = false;
