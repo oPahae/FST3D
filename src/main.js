@@ -8,6 +8,8 @@ import { applyLabelFilter } from './world/labels.js';
 import { Player } from './gameplay/Player.js';
 import { initHud } from './ui/hud.js';
 import { WorldManager } from './interiors/WorldManager.js';
+import { Game } from './game/game.js';
+import { Settings, keymap, hintHtml } from './game/settings.js';
 
 const params = new URLSearchParams(location.search);
 const MANUAL = params.has('manual');   // QA: render only when asked
@@ -15,7 +17,7 @@ const viewport = document.getElementById('viewport');
 const labelHost = document.getElementById('labels');
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: MANUAL });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -30,7 +32,7 @@ const hemi = new THREE.HemisphereLight(0xcfe3ff, 0xb8b29c, 1.35);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d8, 2.4);
 sun.castShadow = true;
-const SM = +(params.get('shadow') || 4096);
+const SM = +(params.get('shadow') || 2048);
 sun.shadow.mapSize.set(SM, SM);
 sun.shadow.bias = -0.0003;
 sun.shadow.normalBias = 0.35;
@@ -40,16 +42,18 @@ const SUN_DIR = new THREE.Vector3(-260, 420, 190).normalize();
 const skyDome = buildSky(scene, SUN_DIR);
 const camera = new THREE.PerspectiveCamera(55, 1, 0.2, 7000);
 const hud = initHud();
-let campus = null, player = null, debugLines = null, worlds = null;
+let campus = null, player = null, debugLines = null, worlds = null, game = null, settings = null;
 
 // Place names: "O" shows / hides every label (roads stay off by default, as before).
 const LABEL_FILTER = { named: true, provisional: true, unidentified: true, outside: true, entrances: true, places: true, roads: false };
-let namesOn = true;
+let namesOn = false;   // labels cost a lot of DOM work each frame: off by default, O shows them
 function setNames(on) {
   namesOn = on;
   labelHost.style.display = on ? '' : 'none';
   hud.setNamesVisible(on);
 }
+
+function refreshHint() { const h = document.getElementById('hint'); if (h) { h.innerHTML = hintHtml(); hud.setNamesVisible(namesOn); } }
 
 async function loadWorld(url) {
   try {
@@ -77,11 +81,16 @@ async function loadWorld(url) {
     player.avatar.visible = true;
 
     worlds = new WorldManager({ scene, renderer, camera, player, campus, sun, hemi, skyDome, hud, labelHost, getNamesOn: () => namesOn, getDebug: () => debugLines });
+    game = new Game({ scene, camera, renderer, player, campus, worlds, sun, hemi, skyDome });
+    worlds.game = game;
+    settings = new Settings({ game, player, camera, canvas: renderer.domElement, onChange: refreshHint });
+    refreshHint();
     // dev / QA: ?world=library|amphi|d04 starts directly inside an interior
     const startWorld = params.get('world');
     if (startWorld) worlds.enterNow(startWorld, +(params.get('slot') || 0));
 
     resize();
+    game.bake(); game.start();
     window.__fstReady = true;
   } catch (err) {
     console.error(err);
@@ -99,23 +108,37 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 
-// ---- look around: drag the mouse -----------------------------------------------------------------------------------
-let lookDrag = null;
-renderer.domElement.addEventListener('pointerdown', (e) => { if (worlds && worlds.mode) return; lookDrag = { x: e.clientX, y: e.clientY }; });
-window.addEventListener('pointerup', () => { lookDrag = null; });
-window.addEventListener('pointermove', (e) => {
-  if (lookDrag && player) { player.look(e.clientX - lookDrag.x, e.clientY - lookDrag.y); lookDrag = { x: e.clientX, y: e.clientY }; }
+// ---- mouse: click to capture the pointer, then free look; left = use item, right = attack, wheel = change slot ------------------------
+const cv = renderer.domElement;
+const locked = () => document.pointerLockElement === cv;
+cv.addEventListener('mousedown', (e) => {
+  if (!game || (worlds && worlds.mode)) return;
+  if (game.paused) return;
+  if (!locked()) { if (!game.invOpen && cv.requestPointerLock) cv.requestPointerLock(); return; }
+  e.preventDefault(); game.onMouse(e.button, true);
 });
+window.addEventListener('mouseup', (e) => { if (game) game.onMouse(e.button, false); });
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
+window.addEventListener('mousemove', (e) => { if (player && !(worlds && worlds.mode) && !(game && (game.invOpen || game.paused))) player.look(e.movementX, e.movementY); });
+const capture = () => { if (!locked() && game && game.phase !== 'end' && !game.invOpen && !(worlds && worlds.mode) && cv.requestPointerLock) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} } };
+window.addEventListener('keydown', (e) => { if (e.key !== 'Escape' && !(game && game.paused)) capture(); }, true);
+// Esc (pointer lock released by the browser, or the key itself) opens the settings menu
+const escOK = () => settings && game && !game.invOpen && !(worlds && (worlds.mode || worlds.fade)) && game.phase !== 'end';
+document.addEventListener('pointerlockchange', () => { if (!locked() && escOK()) settings.open(); });
+window.addEventListener('wheel', (e) => { if (game) game.onWheel(e.deltaY); }, { passive: true });
 
 // ---- keyboard: ZQSD (AZERTY) / arrows, Shift, Space, O = place names, C = collision debug --------------------------
 window.addEventListener('keydown', (e) => {
   if (worlds && worlds.captureKey(e)) return;
+  if (e.key === 'Escape' && escOK()) { e.preventDefault(); if (!e.repeat && performance.now() - settings.openedAt > 250) settings.toggle(); return; }
+  if (game && game.paused) return;
+  if (game && game.onKey(e)) { e.preventDefault(); return; }
   const k = e.key.toLowerCase();
   if (player) player.keys.add(k);
   if (!e.repeat) {
-    if (k === 'o') setNames(!namesOn);
+    if (k === keymap.names) setNames(!namesOn);
     if (k === 'c' && debugLines && !(worlds && worlds.inside)) debugLines.visible = !debugLines.visible;
-    if (k === 'k' && worlds) worlds.interact();
+    if (k === keymap.interact && worlds) worlds.interact();
   }
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
 });
@@ -127,10 +150,11 @@ const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1);
   skyDome.update(camera, clock.elapsedTime);
-  if (player) {
+  if (player && !(game && game.paused)) {
     player.update(dt, camera);
     if (!(worlds && worlds.inside)) for (const u of campus.env.updaters || []) u(dt, player.pos);
     worlds.update(dt, clock.elapsedTime);
+    if (game) game.update(dt);
   }
   renderer.render(scene, camera);
   if (!(worlds && worlds.inside)) labelRenderer.render(scene, camera);
@@ -139,12 +163,12 @@ function frame() {
 
 // ---- QA hooks (qa/*.mjs) ------------------------------------------------------------------------------------------
 window.__fst = {
-  get campus() { return campus; }, get player() { return player; }, get worlds() { return worlds; }, THREE, camera, scene,
+  get campus() { return campus; }, get player() { return player; }, get worlds() { return worlds; }, get game() { return game; }, THREE, camera, scene,
   walkTo(x, z, yaw = 0) { player.teleport(x, z, yaw); },
   hold(key, on) { if (on) player.keys.add(key); else player.keys.delete(key); },
   stepSim(dt = 1 / 30, n = 1) { for (let i = 0; i < n; i++) player.update(dt, camera); },
   render() { renderer.render(scene, camera); if (!(worlds && worlds.inside)) labelRenderer.render(scene, camera); },
-  tick(dt = 1 / 30, n = 1) { for (let i = 0; i < n; i++) { player.update(dt, camera); worlds.update(dt, (this._t = (this._t || 0) + dt)); } },
+  tick(dt = 1 / 30, n = 1) { for (let i = 0; i < n; i++) { player.update(dt, camera); worlds.update(dt, (this._t = (this._t || 0) + dt)); if (game) game.update(dt); } },
   state: () => ({ x: player?.pos.x, y: player?.pos.y, z: player?.pos.z }),
   labels: (on) => { labelHost.style.display = on ? '' : 'none'; },
 };

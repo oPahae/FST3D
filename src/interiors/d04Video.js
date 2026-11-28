@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { icon } from '../ui/icons.js';
 
 const hint = (html) => {
   let el = document.getElementById('modeHint');
@@ -28,7 +29,7 @@ export function createVideoMode(mgr, it, scr) {
   const { mesh, x, y, z, w, h } = scr;
   const origMat = mesh.material, base = import.meta.env.BASE_URL;
   const box = document.createElement('div'); box.id = 'vids';
-  box.innerHTML = '<h3>Vidéos</h3><button id="vidLight">💡 Lumière : allumée (L)</button><ul></ul>';
+  box.innerHTML = `<h3>Vidéos</h3><button id="vidLight">${icon('bulb')} Lumière : allumée (L)</button><ul></ul>`;
   document.body.appendChild(box);
   const ul = box.querySelector('ul');
   let list = [], sel = 0, cur = -1, vid = null, tex = null, dark = false;
@@ -42,7 +43,7 @@ export function createVideoMode(mgr, it, scr) {
     for (const [l, i] of lights) l.intensity = i * f;
     for (const [m, i] of em) m.emissiveIntensity = i * (d ? 0.05 : 1);
     mgr.hemi.intensity = hemi0 * (d ? 0.05 : 1); mgr.scene.environmentIntensity = env0 * (d ? 0.03 : 1);
-    btn.textContent = d ? '🌙 Lumière : éteinte (L)' : '💡 Lumière : allumée (L)';
+    btn.innerHTML = d ? icon('moon') + ' Lumière : éteinte (L)' : icon('bulb') + ' Lumière : allumée (L)';
   };
   btn.onclick = () => setDark(!dark);
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { icon } from '../ui/icons.js';
 
 /**
  * Golvazer (UK blackball: 7 yellow, 7 red, 1 black) on the buvette tables: you (first break) against the computer.
@@ -325,7 +326,7 @@ export function createPoolMode(mgr, it, table) {
   }
   function finish() {
     syncMeshes(); updateHud();
-    if (S.phase === 'over') { updateGuide(false); cue.visible = false; big.innerHTML = S.over === 'you' ? '🎱 Vous avez gagné !<small>K : rejouer · Échap : quitter</small>' : '🎱 Ordinateur gagne<small>K : rejouer · Échap : quitter</small>'; big.style.display = 'block'; setHint('<b>K</b> rejouer · <b>Échap</b> quitter'); return; }
+    if (S.phase === 'over') { updateGuide(false); cue.visible = false; big.innerHTML = S.over === 'you' ? 'Vous avez gagné !<small>K : rejouer · Échap : quitter</small>' : 'Ordinateur gagne<small>K : rejouer · Échap : quitter</small>'; big.style.display = 'block'; setHint('<b>K</b> rejouer · <b>Échap</b> quitter'); return; }
     if (S.turn === 'you') { S.phase = S.ballInHand ? 'place' : 'aim'; cue.visible = S.phase === 'aim'; setHint(S.phase === 'place' ? '<b>← → ↑ ↓</b> placer la blanche (premier quart seulement, ligne jaune) · <b>K</b> poser · <b>Échap</b> quitter' : HINT_AIM); }
     else { S.phase = 'cpuWait'; S.cpuT = 0; cue.visible = false; updateGuide(false); setHint('Tour de l’ordinateur…'); }
   }

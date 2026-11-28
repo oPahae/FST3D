@@ -1,19 +1,20 @@
 import * as THREE from 'three';
+import { icon } from '../ui/icons.js';
 
 /**
  * Buvette economy. The cashier (3apdlah) sells products and gives tickets (1, 2, 3, 4, 5 or 7 dhs); the counter (opama)
  * takes the tickets and hands over the products. State lives for the whole page session.
  */
 export const PRODUCTS = [
-  { id: 'crepe', name: 'Crêpe', plural: 'crêpes', price: 3, icon: '🥞' },
-  { id: 'pain', name: 'Petit pain', plural: 'petits pains', price: 3, icon: '🥖' },
-  { id: 'cafe', name: 'Café', plural: 'cafés', price: 5, icon: '☕' },
-  { id: 'the', name: 'Thé', plural: 'thés', price: 1, icon: '🍵' },
-  { id: 'lait', name: 'Lait', plural: 'laits', price: 4, icon: '🥛' },
-  { id: 'pressup', name: 'Press-up', plural: 'press-up', price: 3, icon: '🧃' },
-  { id: 'ghani', name: 'Ghani', plural: 'ghani', price: 4, icon: '🥤' },
-  { id: 'pfromage', name: 'Pain au fromage', plural: 'pains au fromage', price: 4, icon: '🧀' },
-  { id: 'pfcachir', name: 'Pain au fromage et cachir', plural: 'pains au fromage et cachir', price: 6, icon: '🥪' },
+  { id: 'crepe', name: 'Crêpe', plural: 'crêpes', price: 3, icon: 'crepe' },
+  { id: 'pain', name: 'Petit pain', plural: 'petits pains', price: 3, icon: 'bread' },
+  { id: 'cafe', name: 'Café', plural: 'cafés', price: 5, icon: 'coffee' },
+  { id: 'the', name: 'Thé', plural: 'thés', price: 1, icon: 'tea' },
+  { id: 'lait', name: 'Lait', plural: 'laits', price: 4, icon: 'milk' },
+  { id: 'pressup', name: 'Press-up', plural: 'press-up', price: 3, icon: 'juice' },
+  { id: 'ghani', name: 'Ghani', plural: 'ghani', price: 4, icon: 'soda' },
+  { id: 'pfromage', name: 'Pain au fromage', plural: 'pains au fromage', price: 4, icon: 'cheese' },
+  { id: 'pfcachir', name: 'Pain au fromage et cachir', plural: 'pains au fromage et cachir', price: 6, icon: 'sandwich' },
 ];
 const TICKETS = [7, 5, 4, 3, 2, 1];
 
@@ -69,8 +70,8 @@ export function updateWallet(show) {
   const tks = wallet.orders.flatMap((o) => o.tickets);
   const plate = PRODUCTS.filter((p) => wallet.plate[p.id]).map((p) => `${wallet.plate[p.id]}× ${p.name}`);
   const parts = [];
-  parts.push(tks.length ? `🎫 ${tks.map(ticketHtml).join('')} <span style="opacity:.7">(${tks.reduce((a, b) => a + b, 0)} dh)</span>` : '🎫 aucun ticket');
-  if (plate.length) parts.push('🍽 ' + plate.join(', '));
+  parts.push(tks.length ? `${icon('ticket')} ${tks.map(ticketHtml).join('')} <span style="opacity:.7">(${tks.reduce((a, b) => a + b, 0)} dh)</span>` : icon('ticket') + ' aucun ticket');
+  if (plate.length) parts.push(icon('plate') + ' ' + plate.join(', '));
   el.innerHTML = parts.join('<br>'); el.style.display = 'block';
 }
 
@@ -91,7 +92,7 @@ export function createShopMode(mgr, kind, cam) {
       if (stage === 'menu') {
         panel.innerHTML = `<h3>Caisse</h3><div class="who">Caissier : <b>3apdlah</b></div>
           <div class="say">${said || '« Bonjour ! Qu’est-ce que tu veux prendre ? »'}</div>
-          ${PRODUCTS.map((p, i) => `<div class="p ${i === sel ? 'sel' : ''}" data-i="${i}"><span>${p.icon}</span><span class="nm">${p.name}</span><span class="pr">${p.price} dh</span><button data-a="m" data-i="${i}">−</button><span class="q">${qty[p.id]}</span><button data-a="p" data-i="${i}">+</button></div>`).join('')}
+          ${PRODUCTS.map((p, i) => `<div class="p ${i === sel ? 'sel' : ''}" data-i="${i}"><span class="pi">${icon(p.icon, '1.3em')}</span><span class="nm">${p.name}</span><span class="pr">${p.price} dh</span><button data-a="m" data-i="${i}">−</button><span class="q">${qty[p.id]}</span><button data-a="p" data-i="${i}">+</button></div>`).join('')}
           <div class="tot"><span>Total (${count()} article${count() > 1 ? 's' : ''})</span><span>${total()} dh</span></div>
           <button class="btn" data-a="ok"><span class="k">K</span> Valider la commande</button>
           <button class="btn alt" data-a="quit">Échap : partir</button>

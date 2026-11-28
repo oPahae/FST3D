@@ -14,6 +14,7 @@
     #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 
     #hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: var(--panel); border-radius: 8px; padding: 6px 12px; font-size: 12px; color: var(--muted); white-space: nowrap; max-width: 95vw; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+    #hint { font-size: 11px !important; }
     #hint b { color: var(--fg); font-weight: 600; }
     #error { position: absolute; inset: 0; display: none; place-items: center; background: rgba(0,0,0,.7); color: #fff; padding: 30px; text-align: center; }
 
@@ -44,7 +45,7 @@
   <div id="prompt"><span class="key">K</span><span>Appuyez sur K pour <span class="act">entrer</span></span><span class="where"></span></div>
   <div id="banner"></div>
   <div id="fade"></div>
-  <div id="hint"><b>ZQSD</b> se déplacer · <b>Maj</b> courir · <b>Espace</b> sauter · <b>glisser / ← →</b> regarder · <b>K</b> entrer / sortir (près d'une porte ▼) · <b>O</b> noms des lieux : <b id="namesState">oui</b></div>
+  <div id="hint"><b>ZQSD</b> bouger · <b>Maj</b> courir · <b>Espace</b> sauter · <b>souris</b> regarder (cliquer pour capturer) · <b>V</b> vue · <b>1-9</b>/molette objet · <b>clic G</b> attaquer · <b>clic D</b> utiliser · <b>R</b> inventaire · <b>K</b> entrer · <b>O</b> noms : <span id="namesState">oui</span></div>
   <div id="error"></div>
 
   <script type="module" src="/src/main.js"></script>
