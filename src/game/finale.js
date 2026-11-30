@@ -17,7 +17,7 @@ const T_DIE = 9, T_CHARGE = 11.2, T_WAVE = 15.8;
 
 // cured professors: human clothes (the zombie colours are toned down), natural skin and hair
 const LOOKS = {
-  Tal7a: { skin: 0xc9a07a, hair: 0x2a1d14 }, Polfan: { skin: 0xd9b08c, hair: 0x1a1a1a, top: 0x5a3d8a }, Po3iyad: { skin: 0xb98a6a, hair: 0x15100c },
+  Tal7a: { skin: 0xc9a07a, hair: 0x2a1d14 }, Polfan: { skin: 0xd9b08c, hijab: 0x6a3d9a, top: 0x5a3d8a, bottom: 0x3b2a5a, dress: true }, Po3iyad: { skin: 0xb98a6a, hair: 0x15100c },
   Shipani: { skin: 0xd8c0a0, hair: 0x6b4a2a }, '3apod': { skin: 0x8a6a52, hair: 0x15100c, top: 0x2d2d38 }, '9ash9ashi': { skin: 0xe0a070, hair: 0x7a3a14 },
   L7arti: { skin: 0xc4a07c, hair: 0x2a2a2a, top: 0x3a5a48 }, Pnmkhlof: { skin: 0xd9a890, hair: 0x2a1020, top: 0x9a3aa8 }, Nasserdine: { skin: 0xb89070, hair: 0x15100c, top: 0x26304a, bottom: 0x1c1c26 },
 };
@@ -172,7 +172,7 @@ export function installFinale(Game) {
     const cast = (f.cast = { people: [], t: 0, h, cx, cz });
     ORDER.forEach((name, i) => {
       const def = BOSSES.find((b) => b.name === name), L = LOOKS[name] || {};
-      const p = makePerson({ top: L.top ?? def.shirt, bottom: L.bottom ?? def.pants, skin: L.skin, hair: L.hair, seated: false, shoes: 0x1a1a1a }); p.scale.setScalar(1.08);
+      const p = makePerson({ top: L.top ?? def.shirt, bottom: L.bottom ?? def.pants, skin: L.skin, hair: L.hair, hijab: L.hijab ?? null, dress: !!L.dress, seated: false, shoes: 0x1a1a1a }); p.scale.setScalar(1.08);
       const a = h + (i - 4) * 0.19, r = 6.4 + (i % 2) * 1.1, x = cx - Math.sin(a) * r, z = cz - Math.cos(a) * r, y = gy(x, z);
       p.position.set(x, y, z); p.rotation.y = Math.atan2(cx - x, cz - z); p.visible = false;
       const lb = label(name); lb.position.set(0, 2.25, 0); lb.visible = true; p.add(lb);
@@ -218,7 +218,7 @@ export function installFinale(Game) {
   // ---- 4: Tofi9 ----
   G._tofiComes = function () {
     const c = this.fin.cast, C = this.campus.collision, a0 = c.h + 1.9;
-    const p = makePerson({ seated: false, top: 0x7a2f8f, bottom: 0x2a2f3a, skin: 0xc08a60, hair: 0x15100c, shoes: 0xf0f0ee }); p.scale.setScalar(1.08);
+    const p = makePerson({ seated: false, top: 0x7a2f8f, bottom: 0x2a2f3a, skin: 0xc08a60, hair: null, beard: 0x1a120c, shoes: 0xf0f0ee }); p.scale.setScalar(1.08);
     const x0 = c.cx - Math.sin(a0) * 9, z0 = c.cz - Math.cos(a0) * 9, x1 = c.cx - Math.sin(c.h + 0.3) * 4.4, z1 = c.cz - Math.cos(c.h + 0.3) * 4.4;
     const y0 = C.groundHeight(x0, z0), y1 = C.groundHeight(x1, z1); p.position.set(x0, y0, z0);
     const lb = label('Tofi9'); lb.position.set(0, 2.25, 0); p.add(lb); this.scene.add(p);

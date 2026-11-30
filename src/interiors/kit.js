@@ -194,7 +194,7 @@ function pmat(hex, r = 0.75) { const k = hex + ':' + r; if (!_pm.has(k)) _pm.set
  * Low-poly person for the interiors (same visual language as the player avatar): seated (hips at the seat) or standing.
  * Origin = floor under the hips, faces +Z.
  */
-export function makePerson({ top = 0x3a5a9a, bottom = 0x2a2f3a, skin = 0xd9b08c, hair = 0x2a1d14, hijab = null, seated = true, shoes = 0xf0f0ee, bag = null, armsForward = 0.35 } = {}) {
+export function makePerson({ top = 0x3a5a9a, bottom = 0x2a2f3a, skin = 0xd9b08c, hair = 0x2a1d14, hijab = null, seated = true, shoes = 0xf0f0ee, bag = null, armsForward = 0.35, beard = null, dress = false } = {}) {
   const g = new THREE.Group();
   const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); g.add(o); return o; };
   const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 3, 8), sph = (r) => new THREE.SphereGeometry(r, 12, 9);
@@ -208,7 +208,12 @@ export function makePerson({ top = 0x3a5a9a, bottom = 0x2a2f3a, skin = 0xd9b08c,
     add(sph(0.135), pmat(hijab, 0.8), 0, headY + 0.015, -0.008, 0, 0, 0, 0.95, 1.05, 1.02);
     add(new THREE.ConeGeometry(0.2, 0.34, 14, 1, true), pmat(hijab, 0.85), 0, hipY + 0.6, -0.02, 0, 0, 0, 1.1, 1, 0.9).material.side = THREE.DoubleSide;
     add(sph(0.095), mSkin, 0, headY - 0.005, 0.06, 0, 0, 0, 0.9, 1.0, 0.7);        // face opening
-  } else add(new THREE.SphereGeometry(0.122, 12, 9, 0, 6.283, 0, 1.75), pmat(hair, 0.9), 0, headY + 0.01, -0.005, 0, 0, 0, 0.95, 1.05, 1.0);
+  } else if (hair != null) add(new THREE.SphereGeometry(0.122, 12, 9, 0, 6.283, 0, 1.75), pmat(hair, 0.9), 0, headY + 0.01, -0.005, 0, 0, 0, 0.95, 1.05, 1.0);
+  if (beard != null) {   // full beard + moustache
+    const mb = pmat(beard, 0.95);
+    add(sph(0.1), mb, 0, headY - 0.085, 0.035, 0, 0, 0, 0.95, 0.5, 0.78);
+    add(new THREE.BoxGeometry(0.075, 0.016, 0.02), mb, 0, headY - 0.03, 0.112);
+  }
   const arm = (sx) => {
     if (seated) {   // upper arm hangs, forearm reaches forward onto the desk
       add(cap(0.052, 0.18), mTop, sx * 0.235, hipY + 0.48, 0.04, 0.35, 0, 0);
@@ -230,6 +235,7 @@ export function makePerson({ top = 0x3a5a9a, bottom = 0x2a2f3a, skin = 0xd9b08c,
       add(new THREE.BoxGeometry(0.11, 0.07, 0.26), mShoe, sx * 0.1, 0.04, 0.05);
     }
   }
+  if (dress) add(new THREE.CylinderGeometry(0.15, 0.27, 0.78, 18, 1, true), Object.assign(pmat(bottom, 0.8), { side: THREE.DoubleSide }), 0, hipY - 0.33, 0);   // long skirt
   if (bag != null) add(new THREE.BoxGeometry(0.3, 0.38, 0.12), pmat(bag), 0, hipY + 0.34, -0.2);
   return g;
 }

@@ -48,6 +48,13 @@ const CSS = `
 #gSet .kb:hover{border-color:#6d7f9c}
 #gSet .kb.on{border-color:#ffc83d;color:#ffd25a;background:#3a3015;animation:gSetPulse 1s infinite}
 @keyframes gSetPulse{50%{box-shadow:0 0 0 4px rgba(255,200,61,.2)}}
+#gSet .np{padding-bottom:12px}
+#gSet .npr{display:flex;align-items:center;gap:14px;margin-top:8px}
+#gSet .npi{width:64px;height:64px;border-radius:12px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#3a2a66,#1d2740);color:#ffd25a;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#gSet .npi img{width:100%;height:100%;object-fit:cover;display:block}
+#gSet .npx{display:flex;flex-direction:column;gap:3px;min-width:0}
+#gSet .npx b{font-size:15px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gSet .npx span{font-size:12.5px;color:#9fb0c6}
 #gSet .st{color:#8c9ab0;font-size:12.5px}
 #gSet footer{display:flex;align-items:center;gap:10px;padding:12px 22px 18px;border-top:1px solid rgba(255,255,255,.07);font-size:11.5px;color:#7f8da3}
 #gSet footer span{flex:1;display:flex;align-items:center;gap:6px}
@@ -57,7 +64,7 @@ const CSS = `
 
 export class Settings {
   constructor({ game, player, canvas, camera, onChange }) {
-    this.game = game; this.player = player; this.canvas = canvas; this.camera = camera; this.isOpen = false; this.listen = null; this.openedAt = 0; this.tab = 'view';
+    this.game = game; this.player = player; this.canvas = canvas; this.camera = camera; this.isOpen = false; clearInterval(this._npI); this._npKey = null; this.listen = null; this.openedAt = 0; this.tab = 'view';
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     this.el = document.createElement('div'); this.el.id = 'gSet'; document.body.appendChild(this.el);
     this.onChange = onChange || (() => {});
@@ -89,7 +96,7 @@ export class Settings {
         ${range('aMas', 'Volume général', 0, 1, 0.01, S.vol.master, pct)}
         ${range('aMus', 'Musique', 0, 1, 0.01, S.vol.music, pct)}
         ${range('aSfx', 'Effets sonores', 0, 1, 0.01, S.vol.sfx, pct)}</div>
-      <div class="st" style="padding:0 4px">La musique principale se joue en boucle ; chaque boss a son propre thème quand il t'attaque.</div>`;
+      <div class="card np"><div class="st" style="margin:10px 0 2px">En cours de lecture</div><div class="npr"><div class="npi" id="npI"></div><div class="npx"><b id="npT"></b><span id="npO"></span></div></div></div>`;
     const keys = `<div class="card">${Object.keys(LABELS).map((a) => `<div class="r"><label>${LABELS[a]}</label><button class="kb ${this.listen === a ? 'on' : ''}" data-a="${a}">${this.listen === a ? 'appuyez…' : nice(keymap[a])}</button></div>`).join('')}
         <div class="r"><label>Objets de l'inventaire</label><span class="st">1 – 9 · molette</span></div></div>
       <div class="st" style="padding:0 4px">Cliquez sur une touche puis appuyez sur la nouvelle. Si elle est déjà utilisée, les deux actions s'échangent.</div>`;
@@ -109,13 +116,23 @@ export class Settings {
     } else this.el.querySelectorAll('.kb').forEach((b) => b.addEventListener('click', () => { this.listen = b.dataset.a; this.render(); }));
     this.el.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { this.tab = b.dataset.t; this.listen = null; this.render(); }));
     q('#sX').addEventListener('click', () => this.close());
+    this._np();
     this.el.onclick = (e) => { if (e.target === this.el || e.target.closest('.box') === null) this.close(); };   // click outside the panel = close
     q('#sRs').addEventListener('click', () => { Object.assign(S, DEFAULTS); S.vol = { ...DEFAULTS.vol }; Object.assign(keymap, DEFAULT_KEYS); save(); this.apply(); this.onChange(); this.render(); });
+  }
+  /** audio tab: image, title and owner of the music that is playing (public/config.json) */
+  _np() {
+    const I = this.el.querySelector('#npI'); if (!I) return;
+    const name = audio.active || audio.cur, info = name ? audio.info(name) : null, key = name + '|' + (info ? info.title + info.owner + info.image : '');
+    if (this._npKey === key && I.childNodes.length) return; this._npKey = key;
+    const BASE = (import.meta.env && import.meta.env.BASE_URL) || '/';
+    I.innerHTML = ''; if (info && info.image) { const im = new Image(); im.alt = ''; im.onerror = () => { im.remove(); I.innerHTML = icon('speaker', '1.6em'); }; im.src = BASE + String(info.image).replace(/^\//, ''); I.appendChild(im); } else I.innerHTML = icon('speaker', '1.6em');
+    this.el.querySelector('#npT').textContent = info && info.title ? info.title : (name ? name : '—'); this.el.querySelector('#npO').textContent = info && info.owner ? info.owner : '';
   }
   open() {
     if (this.isOpen) return; this.isOpen = true; this.openedAt = performance.now(); this.game.paused = true; this.player.keys.clear();
     if (document.exitPointerLock) document.exitPointerLock();
-    this.render(); this.el.style.display = 'flex';
+    this.render(); this.el.style.display = 'flex'; this._npI = setInterval(() => this._np(), 400);
   }
   /** true shortly after closing: the pointer-lock change caused by that very Esc press must not reopen the menu */
   get justClosed() { return performance.now() - (this.closedAt || -1e9) < 900; }

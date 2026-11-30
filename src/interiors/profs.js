@@ -107,7 +107,7 @@ export function buildProfs({ mats, tex }, mgr) {
   }
   it.solid(2.4, 0, 7.6, 2.45, 'counter');
   // Tofi9
-  const p = makePerson({ seated: false, top: 0x7a2f8f, bottom: 0x2a2f3a, skin: 0xc08a60, hair: 0x15100c }); p.position.set(6.3, 0, 3.4); it.group.add(p);   // on the shop floor, in front of the counter (not behind the till)
+  const p = makePerson({ seated: false, top: 0x7a2f8f, bottom: 0x2a2f3a, skin: 0xc08a60, hair: null, beard: 0x1a120c }); p.position.set(6.3, 0, 3.4); it.group.add(p);   // on the shop floor, in front of the counter (not behind the till)
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const g = cv.getContext('2d'); g.fillStyle = 'rgba(14,18,24,.85)'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#ffd25a'; g.font = 'bold 40px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Tofi9', 128, 34);
   const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.225), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); tag.position.set(6.3, 2.1, 3.4); it.group.add(tag);
   it.updaters.push(() => { const c = mgr.camera; tag.quaternion.copy(c.quaternion); });

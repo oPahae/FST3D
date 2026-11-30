@@ -78,6 +78,7 @@ export class Game {
     const k = e.key.toLowerCase();
     if (e.shiftKey && e.ctrlKey && e.altKey && !e.repeat) {   // test shortcuts: Shift+Ctrl+Alt+S = start the game here, +G = Netherite Sword (250 dmg)
       if (e.code === 'KeyS') { this.debugStart(); return true; }
+      if (e.code === 'KeyT') { this.debugTpBoss(); return true; }
       if (e.code === 'KeyG') { if (this.inv.add('netherite_sword')) this.say('Inventaire plein.', 1500); else { this.hud.showName(this.inv); this.say('Netherite Sword obtenue', 1500); audio.sfx('pickup'); } return true; }
     }
     if (this.phase === 'end' || this.phase === 'prologue' || this.phase === 'finale') { if (!e.repeat && (k === 'k' || k === 'enter' || k === ' ')) this.endNext && this.endNext(); return true; }
@@ -127,6 +128,14 @@ export class Game {
   slotExtra(s) { return s.id === 'gun' ? `${s.mag ?? ITEMS.gun.mag}/${ITEMS.gun.mag}` : null; }
 
   // ---- stats ------------------------------------------------------------------------------------------------------------------------
+  /** the track that must be playing right now, computed only from the game state */
+  musicFor() {
+    if (this.phase === 'lobby') return 'lobby';
+    if (this.endMusic) return 'end';
+    if (this.phase === 'trans' && this._transAt && performance.now() - this._transAt > 1000) return '';   // 1 s of silence before the next stage screen, whose theme then starts at once
+    if (this.stageOn && ['intro', 'play', 'trans', 'dead'].includes(this.phase) && BOSSES[this.stage]) return BOSSES[this.stage].name;
+    return 'main';
+  }
   say(t, ms) { this.hud.msg(t, ms); }
   shakeCam(v) { this.player.shake = Math.max(this.player.shake, v); }
   darken(sec) { this.darkT = sec; audio.sfx('darkness'); this.say('Nasserdine fait l\'obscurité !', 2500); }
@@ -149,7 +158,7 @@ export class Game {
     if (!e.boss) { this.diamonds += 1; this.earned += 1; this.kills++; audio.sfx('pickup'); return; }
     const gain = Math.round(e.max / 4); this.diamonds += gain; this.earned += gain;
     if (e.name === 'Nasserdine') { this.victory(e); return; }   // last boss: death cutscene, cured professors, then the Dean
-    audio.sfx('stage_clear', { vol: 0.9 }); this.enemies.clearMinions(); this.phase = 'trans'; this.darkT = 0;
+    audio.sfx('stage_clear', { vol: 0.9 }); this.enemies.clearMinions(); this.phase = 'trans'; this.darkT = 0; this._transAt = performance.now();
     this.say(`${e.name} vaincu ! +${gain} diamants`, 3000);
     this.hud.transition(`Stage ${this.stage + 1} terminé !`, `${e.name} vaincu · +${gain} diamants`, true);
     setTimeout(() => { if (this.stage + 1 < STAGES) this.startStage(this.stage + 1); else this.ending(); }, 2800);
@@ -166,7 +175,7 @@ export class Game {
   begin() {
     const P = this.player, S = this.campus.layout ? 150 : 150, sx = 0.372 * S, sz = 0.0152 * S;
     this.playTime = 0; this.deaths = 0; this.kills = 0; this.earned = 0; this.clockStop = false;
-    this.endMusic = false;
+    this.endMusic = false; this.stageOn = false;
     this.paused = false; this.hud.root.style.display = ''; this.phase = 'prologue'; P.teleport(sx, sz, -Math.PI / 2); P.keys.clear(); P.camYaw = -Math.PI / 2; P.camPitch = 0.15;
     if (document.exitPointerLock) document.exitPointerLock();
     const dx = 1, dz = 0, ex = sx + 4.2, ez = sz;
@@ -195,6 +204,18 @@ export class Game {
     };
     show();
   }
+  /** test shortcut: teleport next to the current boss, facing it */
+  debugTpBoss() {
+    const B = this.enemies.boss; if (!B || B.dead || !['intro', 'play'].includes(this.phase)) { this.say('Aucun boss actif.', 1500); return; }
+    if (this.worlds.inside && this.worlds.leaveNow) this.worlds.leaveNow();
+    const C = this.campus.collision, R = B.r + 4;
+    for (let k = 0; k < 16; k++) {
+      const a = k * Math.PI / 8, x = B.x + Math.cos(a) * R, z = B.z + Math.sin(a) * R;
+      if (C.blocked(x, z, 0.5) && k < 15) continue;
+      this.player.teleport(x, z, Math.atan2(-(B.x - x), -(B.z - z))); this.player.camPitch = 0.1; break;
+    }
+    this.say(`Téléporté près de ${B.name}`, 1500);
+  }
   /** test shortcut: skip the prologue and Tofi9, get the kit and start stage 1 on the spot */
   debugStart() {
     if (this.phase === 'lobby' || this.phase === 'init' || this.phase === 'play' || this.phase === 'intro' || this.phase === 'trans' || this.phase === 'dead' || this.phase === 'finale' || this.phase === 'end') return;
@@ -216,7 +237,7 @@ export class Game {
   /** called by Tofi9 once he has given the kit */
   giveKit() { this.inv.add('wooden_sword'); this.inv.add('apple', 5); this.hud.showName(this.inv); this.phase = 'ready'; this.hud.guide(false); }
   startStage(i) {
-    this.stage = i; this.enemies.clearAll(); this.phase = 'intro'; this.stageMusic = BOSSES[i].name;   // the boss theme also plays on the two transition screens
+    this.stage = i; this.stageOn = true; this.enemies.clearAll(); this.phase = 'intro'; this.stageMusic = BOSSES[i].name;   // the boss theme also plays on the two transition screens
     const P = this.player.pos, [x, z] = this.enemies.randomSpot(P.x, P.z, 70, 220); this.enemies.spawnBoss(i, x, z);
     this.hud.transition(`Stage ${i + 1}/${STAGES}`, `Trouvez et battez ${BOSSES[i].name}`, true);
     setTimeout(() => { this.hud.transition('', '', false); if (this.phase === 'intro') this.phase = 'play'; }, 2600);
@@ -350,7 +371,7 @@ export class Game {
     if (this.act) { this.act.t += dt; if (this.act.slot !== this.inv.sel) this.act = null; else if (this.act.t >= this.act.dur) this._finishAct(); }
     if (!this.act && this._actSnd) { this._actSnd.stop(0.12); this._actSnd = null; }
     P.eating = !!this.act && this.act.type !== 'reload';
-    { const B = this.enemies.boss; audio.music(this.endMusic ? 'end' : this.stageMusic && this.phase !== 'end' ? this.stageMusic : (this.phase === 'lobby' ? 'lobby' : 'main')); }
+    audio.music(this.musicFor(), this.phase === 'intro');   // derived from the state every frame (never a stored value that could go stale)
     this._syncHeld(); this._updatePearl(dt);
     // enemies / stage
     if (!inside && (this.phase === 'play' || this.phase === 'intro')) this.enemies.update(dt, { x: P.pos.x, y: P.pos.y, z: P.pos.z }, { invisible: invis });

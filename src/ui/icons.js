@@ -21,6 +21,7 @@ const P = {
   soda: '<path d="M7 6h10l-1 14a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z"/><path d="M6 6h12M13 6l2-4h3"/><path d="M8.300 12h7.400"/>',
   cheese: '<path d="M3 17l18-3V9L3 6z"/><path d="M3 6v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3"/><circle cx="9" cy="12" r="1.200"/><circle cx="15" cy="12" r="1.200"/>',
   sandwich: '<path d="M3 10a9 5 0 0 1 18 0z"/><path d="M3 14h18l-2 1.500-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500-2 1.500z"/><path d="M4 18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1H4z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   speaker: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',

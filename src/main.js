@@ -3,7 +3,7 @@ import { buildSky } from './world/sky.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { LAYOUT_URL } from './config.js';
 import { loadLayout } from './layout/loadLayout.js';
-import { buildCampus, buildCollisionDebug } from './CampusWorld.js';
+import { buildCampus } from './CampusWorld.js';
 import { applyLabelFilter } from './world/labels.js';
 import { Player } from './gameplay/Player.js';
 import { initHud } from './ui/hud.js';
@@ -46,7 +46,7 @@ const SUN_DIR = new THREE.Vector3(-260, 420, 190).normalize();
 const skyDome = buildSky(scene, SUN_DIR);
 const camera = new THREE.PerspectiveCamera(55, 1, 0.2, 7000);
 const hud = initHud();
-let campus = null, player = null, debugLines = null, worlds = null, game = null, settings = null;
+let campus = null, player = null, worlds = null, game = null, settings = null;
 
 // Place names: "O" shows / hides every label (roads stay off by default, as before).
 const LABEL_FILTER = { named: true, provisional: true, unidentified: true, outside: true, entrances: true, places: true, roads: false };
@@ -68,8 +68,6 @@ async function loadWorld(url) {
     campus = buildCampus(layout);
     lobby.progress(0.6); await tick();
     scene.add(campus.root);
-    debugLines = buildCollisionDebug(campus.collision);
-    scene.add(debugLines);
 
     const ex = campus.extentWorld;
     const cx = (ex.x0 + ex.x1) / 2, cz = (ex.z0 + ex.z1) / 2;
@@ -89,7 +87,7 @@ async function loadWorld(url) {
     player.teleport(g[0], g[1] - 10, 0);
     player.avatar.visible = true;
 
-    worlds = new WorldManager({ scene, renderer, camera, player, campus, sun, hemi, skyDome, hud, labelHost, getNamesOn: () => namesOn, getDebug: () => debugLines });
+    worlds = new WorldManager({ scene, renderer, camera, player, campus, sun, hemi, skyDome, hud, labelHost, getNamesOn: () => namesOn });
     lobby.progress(0.85); await tick();
     game = new Game({ scene, camera, renderer, player, campus, worlds, sun, hemi, skyDome });
     worlds.game = game;
@@ -139,8 +137,9 @@ const escOK = () => settings && game && game.phase !== 'lobby' && !game.invOpen 
 document.addEventListener('pointerlockchange', () => { if (!locked() && escOK() && !settings.justClosed) settings.open(); });
 window.addEventListener('wheel', (e) => { if (game) game.onWheel(e.deltaY); }, { passive: true });
 
-// ---- keyboard: ZQSD (AZERTY) / arrows, Shift, Space, O = place names, C = collision debug --------------------------
+// ---- keyboard: ZQSD (AZERTY) / arrows, Shift, Space, O = place names --------------------------
 window.addEventListener('keydown', (e) => {
+  if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;   // typing in a form (feedback, player name)
   if (worlds && worlds.captureKey(e)) return;
   if (e.key === 'Escape' && escOK()) { e.preventDefault(); if (!e.repeat && performance.now() - settings.openedAt > 250) settings.toggle(); return; }
   if (game && game.paused) return;
@@ -149,7 +148,6 @@ window.addEventListener('keydown', (e) => {
   if (player) player.keys.add(k);
   if (!e.repeat) {
     if (k === keymap.names) setNames(!namesOn);
-    if (k === 'c' && debugLines && !(worlds && worlds.inside)) debugLines.visible = !debugLines.visible;
     if (k === keymap.interact && worlds) worlds.interact();
   }
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
