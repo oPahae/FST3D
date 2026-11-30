@@ -6,6 +6,7 @@ export const ITEMS = {
   stone_sword:    { name: 'Stone Sword',    type: 'sword', dmg: 4,  stack: 1 },
   iron_sword:     { name: 'Iron Sword',     type: 'sword', dmg: 8,  stack: 1 },
   diamond_sword:  { name: 'Diamond Sword',  type: 'sword', dmg: 15, stack: 1 },
+  netherite_sword:{ name: 'Netherite Sword', type: 'sword', dmg: 250, stack: 1 },
   gun:            { name: 'Gun',            type: 'gun',   dmg: 4,  stack: 1, mag: 8 },
   apple:          { name: 'Apple',          type: 'food',  hunger: 3,  stack: 64 },
   golden_apple:   { name: 'Golden Apple',   type: 'food',  hunger: 10, stack: 64 },
@@ -19,7 +20,7 @@ export const ITEMS = {
 export const EFFECT_NAMES = { strength: 'Strength', speed: 'Speed', invisibility: 'Invisibility', regeneration: 'Regeneration', untouchable: 'Untouchable' };
 export const EFFECT_COLORS = { strength: '#d33a2c', speed: '#4fc3f7', invisibility: '#d8d8e8', regeneration: '#f06292', untouchable: '#ffd54a' };
 
-const SWORD_COL = { wooden_sword: '#a8743a', stone_sword: '#9a9a9a', iron_sword: '#e4e8ec', diamond_sword: '#4fe3e0' };
+const SWORD_COL = { wooden_sword: '#a8743a', stone_sword: '#9a9a9a', iron_sword: '#e4e8ec', diamond_sword: '#4fe3e0', netherite_sword: '#3b3445' };
 
 /** Procedural 2D icon (64x64, shaded and outlined) used in the hotbar, inventory and shop. */
 const iconCache = {};
@@ -41,9 +42,9 @@ export function iconURL(id) {
     g.fillStyle = 'rgba(255,255,255,.55)'; poly([[32, 6], [40, 22], [24, 22]]); g.fill(); g.strokeStyle = 'rgba(0,70,90,.55)'; g.lineWidth = 1.2;
     g.beginPath(); g.moveTo(12, 22); g.lineTo(52, 22); g.moveTo(24, 22); g.lineTo(32, 58); g.moveTo(40, 22); g.lineTo(32, 58); g.stroke(); sparkle(46, 12, 5);
   } else if (it && it.type === 'sword') {
-    const col = { wooden_sword: ['#d9a35c', '#a8743a', '#6e4a22'], stone_sword: ['#d0d0d0', '#9a9a9a', '#5c5c5c'], iron_sword: ['#ffffff', '#dfe4e9', '#8f99a4'], diamond_sword: ['#d6fffd', '#4fe3e0', '#139aa8'] }[id];
+    const col = { wooden_sword: ['#d9a35c', '#a8743a', '#6e4a22'], stone_sword: ['#d0d0d0', '#9a9a9a', '#5c5c5c'], iron_sword: ['#ffffff', '#dfe4e9', '#8f99a4'], diamond_sword: ['#d6fffd', '#4fe3e0', '#139aa8'], netherite_sword: ['#7a6e8c', '#3b3445', '#1c1824'] }[id];
     g.save(); g.translate(32, 32); g.rotate(Math.PI / 4);
-    if (id === 'diamond_sword') shadow(10, '#4fe3e0');
+    if (id === 'diamond_sword') shadow(10, '#4fe3e0'); if (id === 'netherite_sword') shadow(10, '#9a3cff');
     poly([[-4.5, 8], [-4.5, -20], [0, -29], [4.5, -20], [4.5, 8]]); fillStroke(lin(-5, 0, 5, 0, col)); noShadow();
     g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, -24); g.lineTo(0, 6); g.stroke();
     g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(-3.2, -19, 1.4, 24);

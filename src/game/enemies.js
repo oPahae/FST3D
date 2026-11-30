@@ -1,16 +1,17 @@
 import * as THREE from 'three';
 import { makeHumanoid } from './mobs.js';
+import { audio } from './audio.js';
 
 /** Bosses, in the order of the stages. hp from the brief; scale grows with the level (Nasserdine ~ 5x the player). */
 export const BOSSES = [
   { name: 'Tal7a',      hp: 20,  scale: 1.3, skin: 0xc9a07a, shirt: 0x6b7a3a, pants: 0x3a3a2a, speed: 3.2, ab: [{ t: 'melee', dmg: 1, cd: 1.2 }] },
   { name: 'Polfan',     hp: 30,  scale: 1.5, skin: 0x9bd36f, shirt: 0x6a3d9a, pants: 0x2a2440, speed: 3.0, weapon: 'potion', range: 13, ab: [{ t: 'poison', dmg: 4, cd: 2.6 }] },
-  { name: 'Po3iyad',    hp: 40,  scale: 1.8, skin: 0xb98a6a, shirt: 0x8a2a2a, pants: 0x2d2d33, speed: 3.0, weapon: 'hammer', ab: [{ t: 'hammer', dmg: 9, cd: 5 }] },
-  { name: 'Shipani',    hp: 60,  scale: 2.1, skin: 0xd8c9a8, shirt: 0x2b5fb8, pants: 0x1c2a4a, speed: 3.2, range: 12, ab: [{ t: 'lightning', dmg: 3, cd: 2.4 }, { t: 'melee', dmg: 2, cd: 1.4 }] },
-  { name: '3apod',      hp: 50,  scale: 2.4, skin: 0x8a6a52, shirt: 0x1d1d22, pants: 0x2a2a30, speed: 3.0, weapon: 'gun', range: 14, ab: [{ t: 'gun', dmg: 2, cd: 1.0 }, { t: 'summon', n: 2, hp: 10, dmg: 1, every: 30 }] },
-  { name: '9ash9ashi',  hp: 70,  scale: 2.8, skin: 0xe0a070, shirt: 0xc2410c, pants: 0x4a1d10, speed: 3.4, range: 13, ab: [{ t: 'fireball', dmg: 3, cd: 2.4 }, { t: 'teleport', cd: 8 }, { t: 'summon', n: 4, hp: 10, dmg: 1, every: 30 }] },
-  { name: 'L7arti',     hp: 80,  scale: 3.3, skin: 0x7a9a6a, shirt: 0x2f4a3a, pants: 0x22302a, speed: 3.3, weapon: 'sword', ab: [{ t: 'melee', dmg: 5, cd: 1.1 }, { t: 'summon', n: 5, hp: 10, dmg: 3, every: 30 }] },
-  { name: 'Pnmkhlof',   hp: 300, scale: 3.9, skin: 0xd9a0c0, shirt: 0xa21caf, pants: 0x3b0f4a, speed: 3.0, range: 14, ab: [{ t: 'energy', dmg: 4, cd: 2.8 }, { t: 'summon', n: 5, hp: 20, dmg: 5, every: 30, hammer: true }, { t: 'regen' }] },
+  { name: 'Po3iyad',    hp: 60,  scale: 1.8, skin: 0xb98a6a, shirt: 0x8a2a2a, pants: 0x2d2d33, speed: 3.0, weapon: 'hammer', ab: [{ t: 'hammer', dmg: 9, cd: 5 }] },
+  { name: 'Shipani',    hp: 100,  scale: 2.1, skin: 0xd8c9a8, shirt: 0x2b5fb8, pants: 0x1c2a4a, speed: 3.2, range: 12, ab: [{ t: 'lightning', dmg: 3, cd: 2.4 }, { t: 'melee', dmg: 2, cd: 1.4 }] },
+  { name: '3apod',      hp: 150,  scale: 2.4, skin: 0x8a6a52, shirt: 0x1d1d22, pants: 0x2a2a30, speed: 3.0, weapon: 'gun', range: 14, ab: [{ t: 'gun', dmg: 2, cd: 1.0 }, { t: 'summon', n: 2, hp: 10, dmg: 1, every: 30 }] },
+  { name: '9ash9ashi',  hp: 250,  scale: 2.8, skin: 0xe0a070, shirt: 0xc2410c, pants: 0x4a1d10, speed: 3.4, range: 13, ab: [{ t: 'fireball', dmg: 3, cd: 2.4 }, { t: 'teleport', cd: 8 }, { t: 'summon', n: 4, hp: 10, dmg: 1, every: 30 }] },
+  { name: 'L7arti',     hp: 300,  scale: 3.3, skin: 0x7a9a6a, shirt: 0x2f4a3a, pants: 0x22302a, speed: 3.3, weapon: 'sword', ab: [{ t: 'melee', dmg: 5, cd: 1.1 }, { t: 'summon', n: 5, hp: 10, dmg: 3, every: 30 }] },
+  { name: 'Pnmkhlof',   hp: 400, scale: 3.9, skin: 0xd9a0c0, shirt: 0xa21caf, pants: 0x3b0f4a, speed: 3.0, range: 14, ab: [{ t: 'energy', dmg: 4, cd: 2.8 }, { t: 'summon', n: 5, hp: 20, dmg: 5, every: 30, hammer: true }, { t: 'regen' }] },
   { name: 'Nasserdine', hp: 500, scale: 4.8, skin: 0x5a4a6a, shirt: 0x0b0b12, pants: 0x14141c, speed: 3.4, weapon: 'sword', range: 12,
     ab: [{ t: 'hammer', dmg: 9, cd: 6 }, { t: 'melee', dmg: 5, cd: 1.2 }, { t: 'poison', dmg: 4, cd: 3.5 }, { t: 'lightning', dmg: 3, cd: 3 }, { t: 'gun', dmg: 2, cd: 1.4 }, { t: 'fireball', dmg: 3, cd: 3.2 }, { t: 'energy', dmg: 4, cd: 3.6 },
          { t: 'teleport', cd: 10 }, { t: 'summon', n: 5, hp: 20, dmg: 5, every: 30, hammer: true }, { t: 'regen' }, { t: 'darkness', cd: 32, dur: 12 }] },
@@ -133,6 +134,7 @@ export class Enemies {
     let vel;
     if (kind === 'poison') { const T = Math.max(0.6, Math.hypot(d.x, d.z) / 14); vel = new THREE.Vector3(d.x / T, d.y / T + 0.5 * 18 * T, d.z / T); }
     else { const sp = { bullet: 42, fire: 16, energy: 12 }[kind]; vel = d.normalize().multiplyScalar(sp); if (kind === 'bullet') { vel.x += (Math.random() - 0.5) * 2.5; vel.y += (Math.random() - 0.5) * 1.5; vel.z += (Math.random() - 0.5) * 2.5; } }
+    { const at = { x: e.x, y: e.y + 1.5, z: e.z }, big = { ref: 28, max: 180 }; if (kind === 'poison') audio.sfx('poison_throw', { at, ...big }); else if (kind === 'bullet') audio.sfx('gun_shot', { at, rate: 0.9, vol: 0.8, ...big }); else if (kind === 'fire') audio.sfx('fire_cast', { at, ...big }); else audio.sfx('energy_cast', { at, ...big }); }
     this.proj.push({ mesh, pos: from, vel, kind, dmg: o.dmg, rad, grav: kind === 'poison' ? 18 : 0, life: 7, homing: kind === 'energy' });
   }
   updateProj(dt, P) {
@@ -144,9 +146,9 @@ export class Enemies {
       const ground = this.c.groundHeight(p.pos.x, p.pos.z);
       let hit = false;
       if (p.kind !== 'poison' && Math.hypot(dx, dz) < 0.5 + p.rad && Math.abs(dy) < 1.0) { this.game.hurt(p.dmg, 'projectile'); hit = true; }
-      else if (p.pos.y <= ground + 0.05) { if (p.kind === 'poison') { if (Math.hypot(dx, dz) < 2.8) this.game.hurt(p.dmg, 'poison'); this.fxRing(p.pos.x, p.pos.z, 2.8, 0x5be04a, 0.9, true); this.fxPuff(p.pos.x, p.pos.y + 0.4, p.pos.z, 0x5be04a, 2.6); } hit = true; }
+      else if (p.pos.y <= ground + 0.05) { if (p.kind === 'poison') { if (Math.hypot(dx, dz) < 2.8) this.game.hurt(p.dmg, 'poison'); audio.sfx('poison_splash', { at: p.pos, ref: 18 }); this.fxRing(p.pos.x, p.pos.z, 2.8, 0x5be04a, 0.9, true); this.fxPuff(p.pos.x, p.pos.y + 0.4, p.pos.z, 0x5be04a, 2.6); } hit = true; }
       else { const py = this.c.playerY; this.c.playerY = 0; if (p.pos.y < 6 && this.c.blocked(p.pos.x, p.pos.z, 0.05)) hit = true; this.c.playerY = py; }
-      if (hit || p.life <= 0) { p.dead = true; this.group.remove(p.mesh); if (p.kind === 'fire' || p.kind === 'energy') this.fxPuff(p.pos.x, p.pos.y, p.pos.z, p.kind === 'fire' ? 0xff6a1a : 0xb05cff, 1.4); }
+      if (hit || p.life <= 0) { if (hit && p.kind === 'fire') audio.sfx('fire_boom', { at: p.pos, ref: 20 }); else if (hit && p.kind === 'energy') audio.sfx('energy_hit', { at: p.pos, ref: 18 }); p.dead = true; this.group.remove(p.mesh); if (p.kind === 'fire' || p.kind === 'energy') this.fxPuff(p.pos.x, p.pos.y, p.pos.z, p.kind === 'fire' ? 0xff6a1a : 0xb05cff, 1.4); }
     }
     this.proj = this.proj.filter((p) => !p.dead);
   }
@@ -154,12 +156,15 @@ export class Enemies {
   // ---- damage dealt to enemies ----------------------------------------------------------------------------------------------
   hurtEnemy(e, dmg, from) {
     if (e.dead) return;
-    e.hp -= dmg; e.flash = 0.15; e.lastHit = this.t; e.aggro = true;
+    e.hp -= dmg; e.flash = 0.15; e.lastHit = this.t;
+    if (!e.aggro && e.boss) audio.sfx('boss_roar', { at: e, rate: Math.max(0.7, 1.25 - 0.12 * e.scale), ref: 45, max: 400, vol: 1.1 });
+    e.aggro = true; e.engaged = true;
+    if (e.hp > 0 && this.t - (e.hurtSnd || -9) > 0.3) { e.hurtSnd = this.t; audio.sfx(e.boss ? 'boss_hurt' : 'mob_hurt', { at: e, rate: e.boss ? Math.max(0.7, 1.3 - 0.13 * e.scale) : 1, ref: e.boss ? 35 : 14 }); }
     if (from) { const dx = e.x - from.x, dz = e.z - from.z, d = Math.hypot(dx, dz) || 1, k = e.boss ? 0.15 : 0.9; const [rx, rz] = this._slide(e, e.x + dx / d * k, e.z + dz / d * k); e.x = rx; e.z = rz; }
     if (e.hp <= 0) this.kill(e);
   }
   kill(e) {
-    e.dead = true; this.group.remove(e.h.root); this.fxPuff(e.x, e.y + e.h.h / 2, e.z, e.boss ? 0xffd040 : 0xff5050, e.boss ? 4 : 1.6);
+    e.dead = true; audio.sfx(e.boss ? 'boss_die' : 'mob_die', { at: e, ref: e.boss ? 60 : 14, rate: e.boss ? Math.max(0.7, 1.2 - 0.1 * e.scale) : 1, vol: e.boss ? 1.2 : 1 }); if (!(e.boss && e.name === 'Nasserdine')) { this.group.remove(e.h.root); this.fxPuff(e.x, e.y + e.h.h / 2, e.z, e.boss ? 0xffd040 : 0xff5050, e.boss ? 4 : 1.6); }   // the last boss stays for the death cutscene
     this.list = this.list.filter((q) => q !== e);
     this.game.onKill(e);
   }
@@ -196,7 +201,7 @@ export class Enemies {
       for (const k in e.cd) if (e.cd[k] > 0) e.cd[k] -= dt;
       e.gcd -= dt; e.atk = Math.max(0, e.atk - dt * 2.2);
       const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz);
-      if (!e.aggro && !inv && d < 400) e.aggro = true;
+      if (!e.aggro && !inv && d < 400) { e.aggro = true; e.engaged = true; if (e.boss) audio.sfx('boss_roar', { at: e, rate: Math.max(0.7, 1.25 - 0.12 * e.scale), ref: 45, max: 400, vol: 1.1 }); }
       if (inv && !e.boss) e.aggro = d < 6 ? e.aggro : false;
       let moving = false;
       if (e.windup) this.processWindup(e, dt, P);
@@ -210,7 +215,8 @@ export class Enemies {
       // visuals
       e.y = this.c.groundHeight(e.x, e.z);
       const r = e.h.root; r.position.set(e.x, e.y, e.z); r.rotation.y = e.face;
-      e.phase += dt * (moving ? 7 : 0);
+      { const s0 = Math.sin(e.phase); e.phase += dt * (moving ? 7 : 0); if (moving && s0 * Math.sin(e.phase) < 0 && d < 80) audio.sfx(e.boss ? 'boss_step' : 'mob_step', { at: e, rate: e.boss ? Math.max(0.6, 1.3 - 0.14 * e.scale) : 1, ref: e.boss ? 22 : 7, max: e.boss ? 120 : 45, vol: e.boss ? 0.6 + 0.15 * e.scale : 1 });
+        if (!e.boss && e.aggro && d < 40 && (e.growlT = (e.growlT ?? 3 + Math.random() * 8) - dt) <= 0) { e.growlT = 6 + Math.random() * 10; audio.sfx('mob_growl', { at: e, ref: 10, max: 60, vol: 0.8 }); } }
       const sw = moving ? Math.sin(e.phase) * 0.7 : 0;
       e.h.legL.rotation.x = sw; e.h.legR.rotation.x = -sw; e.h.armL.rotation.x = -sw * 0.7;
       e.h.armR.rotation.x = e.atk > 0 ? -2.3 * Math.sin(Math.min(1, e.atk) * Math.PI) : sw * 0.7;
@@ -223,7 +229,7 @@ export class Enemies {
     if (!e.boss) {   // minion: chase and hit
       let mv = false; if (d > reach) mv = this.moveToward(e, P.x, P.z, dt, e.speed);
       else e.face = Math.atan2(-(P.x - e.x), -(P.z - e.z));
-      if (d <= reach + 0.2 && !(e.cd.hit > 0)) { e.cd.hit = 1.1; e.atk = 1; this.game.hurt(e.dmg, 'monster'); }
+      if (d <= reach + 0.2 && !(e.cd.hit > 0)) { e.cd.hit = 1.1; e.atk = 1; audio.sfx('mob_attack', { at: e, ref: 8, max: 40 }); this.game.hurt(e.dmg, 'monster'); }
       return mv;
     }
     const range = e.range, hammerBoss = e.ab.some((a) => a.t === 'hammer');
@@ -241,14 +247,14 @@ export class Enemies {
     const target = { x: P.x, y: P.y, z: P.z };
     for (const a of e.ab) {
       if (e.cd[a.t] > 0) continue;
-      if (a.t === 'melee' && d < reach + 0.4) { e.cd[a.t] = a.cd; e.gcd = 0.5; e.atk = 1; this.game.hurt(a.dmg, 'melee'); return; }
-      if (a.t === 'hammer' && d < e.r + 3.2) { e.windup = { t: 0, dur: 0.8, type: 'hammer', a }; e.cd.hammer = a.cd; e.gcd = 1; e.atk = 1.4; return; }
+      if (a.t === 'melee' && d < reach + 0.4) { e.cd[a.t] = a.cd; e.gcd = 0.5; e.atk = 1; audio.sfx('boss_swing', { at: e, ref: 25, rate: Math.max(0.7, 1.3 - 0.12 * e.scale) }); this.game.hurt(a.dmg, 'melee'); return; }
+      if (a.t === 'hammer' && d < e.r + 3.2) { e.windup = { t: 0, dur: 0.8, type: 'hammer', a }; audio.sfx('hammer_raise', { at: e, ref: 30 }); e.cd.hammer = a.cd; e.gcd = 1; e.atk = 1.4; return; }
       if (a.t === 'poison' && d < 30 && d > 4) { this.shoot(e, 'poison', target, a); e.cd.poison = a.cd; e.gcd = 0.8; e.atk = 1; return; }
       if (a.t === 'gun' && d < 36) { this.shoot(e, 'bullet', target, a); e.cd.gun = a.cd; e.gcd = 0.4; e.atk = 0.6; return; }
       if (a.t === 'fireball' && d < 34) { this.shoot(e, 'fire', target, a); e.cd.fireball = a.cd; e.gcd = 0.8; e.atk = 1; return; }
       if (a.t === 'energy' && d < 36) { this.shoot(e, 'energy', target, a); e.cd.energy = a.cd; e.gcd = 0.8; e.atk = 1; return; }
-      if (a.t === 'lightning' && d < 26) { e.windup = { t: 0, dur: 0.7, type: 'lightning', a, x: P.x, z: P.z }; this.fxRing(P.x, P.z, 2, 0x9fd4ff, 0.7); e.cd.lightning = a.cd; e.gcd = 0.9; e.atk = 1; return; }
-      if (a.t === 'teleport' && (d > 16 || Math.random() < 0.15)) { const [x, z] = this.spotAround(P.x, P.z, 11); this.fxPuff(e.x, e.y + 1, e.z, 0xff7a1a, 3); e.x = x; e.z = z; this.fxPuff(x, this.c.groundHeight(x, z) + 1, z, 0xff7a1a, 3); e.cd.teleport = a.cd; e.gcd = 0.7; return; }
+      if (a.t === 'lightning' && d < 26) { e.windup = { t: 0, dur: 0.7, type: 'lightning', a, x: P.x, z: P.z }; audio.sfx('lightning_charge', { at: { x: P.x, y: P.y, z: P.z }, ref: 25 }); this.fxRing(P.x, P.z, 2, 0x9fd4ff, 0.7); e.cd.lightning = a.cd; e.gcd = 0.9; e.atk = 1; return; }
+      if (a.t === 'teleport' && (d > 16 || Math.random() < 0.15)) { const [x, z] = this.spotAround(P.x, P.z, 11); this.fxPuff(e.x, e.y + 1, e.z, 0xff7a1a, 3); audio.sfx('teleport', { at: e, ref: 30 }); e.x = x; e.z = z; this.fxPuff(x, this.c.groundHeight(x, z) + 1, z, 0xff7a1a, 3); e.cd.teleport = a.cd; e.gcd = 0.7; return; }
     }
   }
   processWindup(e, dt, P) {
@@ -256,16 +262,16 @@ export class Enemies {
     if (w.t < w.dur) return;
     e.windup = null;
     if (w.type === 'hammer') {
-      const R = e.r + 5.5; e.atk = 0.2; this.fxRing(e.x, e.z, R, 0xcfae7a, 0.7, true); this.game.shakeCam(0.35);
+      audio.sfx('hammer_slam', { at: e, ref: 45, max: 250, vol: 1.2 }); const R = e.r + 5.5; e.atk = 0.2; this.fxRing(e.x, e.z, R, 0xcfae7a, 0.7, true); this.game.shakeCam(0.35);
       const d = Math.hypot(P.x - e.x, P.z - e.z); if (d < R && P.y < this.c.groundHeight(P.x, P.z) + 0.9) this.game.hurt(w.a.dmg, 'hammer');
     } else if (w.type === 'lightning') {
-      const top = new THREE.Vector3(w.x, e.y + 22, w.z), bot = new THREE.Vector3(w.x, this.c.groundHeight(w.x, w.z), w.z); this.fxBolt(top, bot); this.fxPuff(w.x, bot.y + 0.5, w.z, 0xbfe6ff, 2.5);
+      const top = new THREE.Vector3(w.x, e.y + 22, w.z), bot = new THREE.Vector3(w.x, this.c.groundHeight(w.x, w.z), w.z); audio.sfx('thunder', { at: bot, ref: 40, max: 250, vol: 1.1 }); this.fxBolt(top, bot); this.fxPuff(w.x, bot.y + 0.5, w.z, 0xbfe6ff, 2.5);
       if (Math.hypot(P.x - w.x, P.z - w.z) < 2.2) this.game.hurt(w.a.dmg, 'lightning');
     }
   }
   bossTimers(e, dt, P) {
     const sm = e.ab.find((a) => a.t === 'summon');
-    if (sm && e.aggro) { e.summonT -= dt; if (e.summonT <= 0) { e.summonT = sm.every; for (let i = 0; i < sm.n; i++) { const [x, z] = this.spotAround(e.x, e.z, e.r + 2.5); this.spawnMinion(x, z, { hp: sm.hp, dmg: sm.dmg, hammer: sm.hammer }); } this.game.say(`${e.name} invoque ${sm.n} monstres !`); } }
+    if (sm && e.aggro) { e.summonT -= dt; if (e.summonT <= 0) { audio.sfx('summon', { at: e, ref: 50, max: 250 }); e.summonT = sm.every; for (let i = 0; i < sm.n; i++) { const [x, z] = this.spotAround(e.x, e.z, e.r + 2.5); this.spawnMinion(x, z, { hp: sm.hp, dmg: sm.dmg, hammer: sm.hammer }); } this.game.say(`${e.name} invoque ${sm.n} monstres !`); } }
     const dk = e.ab.find((a) => a.t === 'darkness');
     if (dk && e.aggro) { e.darkT -= dt; if (e.darkT <= 0) { e.darkT = dk.cd; this.game.darken(dk.dur); } }
   }

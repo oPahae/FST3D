@@ -41,8 +41,8 @@ export function createMarker() {
 
 /** Owns the markers of one world (campus or one interior). `groundAt(x,z)` gives the floor height under a door. */
 export class DoorSystem {
-  constructor(parent, doors, groundAt, { radius = 2.4 } = {}) {
-    this.parent = parent; this.radius = radius; this.groundAt = groundAt;
+  constructor(parent, doors, groundAt, { radius = 2.4, seeThrough = false } = {}) {
+    this.parent = parent; this.seeThrough = seeThrough; this.radius = radius; this.groundAt = groundAt;
     this.items = doors.map((d) => {
       const marker = createMarker();
       const sx = d.x + d.nx * d.standOff, sz = d.z + d.nz * d.standOff;
@@ -62,6 +62,10 @@ export class DoorSystem {
       const inside = d < (it.door.radius ?? this.radius) && Math.abs(pos.y - it.gy) < 2.2;
       it.near += ((inside ? 1 : 0) - it.near) * Math.min(1, dt * 9);
       const dc = camera ? camera.position.distanceTo(it.marker.position) : 10;
+      if (this.seeThrough) {   // seen from afar, the marker must not be hidden by a wall
+        const st = dc > 12;
+        if (st !== it.st) { it.st = st; it.marker.traverse((o) => { if (o.material) { o.material.depthTest = !st; } o.renderOrder = st ? 999 : 0; }); }
+      }
       const far = THREE.MathUtils.clamp(dc / 22, 1, 3.6);                 // bigger with distance so it stays readable from afar
       it.marker.scale.setScalar(it.base * far * (1 + 0.22 * it.near));
       it.marker.position.y = it.y0 + Math.sin(t * 2.4 + it.sx) * 0.13 * it.base * far;

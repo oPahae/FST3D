@@ -33,7 +33,7 @@ export class WorldManager {
     };
     const doors = (campus.arch.shared.enterDoors || []);
     this.campusDoors = doors;
-    this.campusSystem = new DoorSystem(campus.root, doors.map((d) => ({ ...d, label: 'Entrer', where: WORLD_NAMES[d.world] })), (x, z) => campus.collision.groundHeight(x, z), { radius: 2.5 });
+    this.campusSystem = new DoorSystem(campus.root, doors.map((d) => ({ ...d, label: 'Entrer', where: WORLD_NAMES[d.world] })), (x, z) => campus.collision.groundHeight(x, z), { radius: 2.5, seeThrough: true });
     this.mats = null; this.envMap = null;
   }
 

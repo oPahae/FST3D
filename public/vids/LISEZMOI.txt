@@ -1,1 +1,0 @@
-Mettez vos vidéos (.mp4 / .webm) ici, puis relancez 'npm run dev' ou 'npm run build' (ou 'npm run vids') : la liste index.json est régénérée automatiquement.

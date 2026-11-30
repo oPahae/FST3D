@@ -9,6 +9,10 @@ import { Player } from './gameplay/Player.js';
 import { initHud } from './ui/hud.js';
 import { WorldManager } from './interiors/WorldManager.js';
 import { Game } from './game/game.js';
+import { audio } from './game/audio.js';
+import { createLobby } from './ui/lobby.js';
+const lobby = createLobby();
+import { makeSurface } from './gameplay/surface.js';
 import { Settings, keymap, hintHtml } from './game/settings.js';
 
 const params = new URLSearchParams(location.search);
@@ -55,10 +59,14 @@ function setNames(on) {
 
 function refreshHint() { const h = document.getElementById('hint'); if (h) { h.innerHTML = hintHtml(); hud.setNamesVisible(namesOn); } }
 
+const tick = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 async function loadWorld(url) {
   try {
+    lobby.progress(0.05); await tick();
     const layout = await loadLayout(url);
+    lobby.progress(0.25); await tick();
     campus = buildCampus(layout);
+    lobby.progress(0.6); await tick();
     scene.add(campus.root);
     debugLines = buildCollisionDebug(campus.collision);
     scene.add(debugLines);
@@ -74,6 +82,7 @@ async function loadWorld(url) {
     applyLabelFilter(campus.labels.items, LABEL_FILTER);
     setNames(namesOn);
 
+    lobby.progress(0.7); await tick();
     player = new Player(campus.collision, ex);
     scene.add(player.avatar);
     const g = campus.entrance;
@@ -81,8 +90,11 @@ async function loadWorld(url) {
     player.avatar.visible = true;
 
     worlds = new WorldManager({ scene, renderer, camera, player, campus, sun, hemi, skyDome, hud, labelHost, getNamesOn: () => namesOn, getDebug: () => debugLines });
+    lobby.progress(0.85); await tick();
     game = new Game({ scene, camera, renderer, player, campus, worlds, sun, hemi, skyDome });
     worlds.game = game;
+    audio.cam = camera; const surf = makeSurface(campus.env.group);
+    player.onStep = (run) => { const s = worlds.inside ? 'hard' : surf(player.pos.x, player.pos.y, player.pos.z); audio.sfx('step_' + s, { vol: run ? 1 : 0.8, rate: run ? 1.12 : 1 }); };
     settings = new Settings({ game, player, camera, canvas: renderer.domElement, onChange: refreshHint });
     refreshHint();
     // dev / QA: ?world=library|amphi|d04 starts directly inside an interior
@@ -90,7 +102,7 @@ async function loadWorld(url) {
     if (startWorld) worlds.enterNow(startWorld, +(params.get('slot') || 0));
 
     resize();
-    game.bake(); game.start();
+    game.bake(); game.start(); lobby.ready(() => { audio.sfx('pickup', { vol: 0.5 }); game.begin(); });
     window.__fstReady = true;
   } catch (err) {
     console.error(err);
@@ -120,11 +132,11 @@ cv.addEventListener('mousedown', (e) => {
 window.addEventListener('mouseup', (e) => { if (game) game.onMouse(e.button, false); });
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('mousemove', (e) => { if (player && !(worlds && worlds.mode) && !(game && (game.invOpen || game.paused))) player.look(e.movementX, e.movementY); });
-const capture = () => { if (!locked() && game && game.phase !== 'end' && !game.invOpen && !(worlds && worlds.mode) && cv.requestPointerLock) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} } };
+const capture = () => { if (!locked() && game && game.phase !== 'end' && game.phase !== 'finale' && game.phase !== 'lobby' && game.phase !== 'prologue' && !game.invOpen && !(worlds && worlds.mode) && cv.requestPointerLock) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} } };
 window.addEventListener('keydown', (e) => { if (e.key !== 'Escape' && !(game && game.paused)) capture(); }, true);
 // Esc (pointer lock released by the browser, or the key itself) opens the settings menu
-const escOK = () => settings && game && !game.invOpen && !(worlds && (worlds.mode || worlds.fade)) && game.phase !== 'end';
-document.addEventListener('pointerlockchange', () => { if (!locked() && escOK()) settings.open(); });
+const escOK = () => settings && game && game.phase !== 'lobby' && !game.invOpen && !(worlds && (worlds.mode || worlds.fade)) && game.phase !== 'end' && game.phase !== 'finale';
+document.addEventListener('pointerlockchange', () => { if (!locked() && escOK() && !settings.justClosed) settings.open(); });
 window.addEventListener('wheel', (e) => { if (game) game.onWheel(e.deltaY); }, { passive: true });
 
 // ---- keyboard: ZQSD (AZERTY) / arrows, Shift, Space, O = place names, C = collision debug --------------------------
@@ -163,6 +175,7 @@ function frame() {
 
 // ---- QA hooks (qa/*.mjs) ------------------------------------------------------------------------------------------
 window.__fst = {
+  audio,
   get campus() { return campus; }, get player() { return player; }, get worlds() { return worlds; }, get game() { return game; }, THREE, camera, scene,
   walkTo(x, z, yaw = 0) { player.teleport(x, z, yaw); },
   hold(key, on) { if (on) player.keys.add(key); else player.keys.delete(key); },

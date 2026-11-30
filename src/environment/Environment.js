@@ -62,8 +62,8 @@ export function buildEnvironment(layout, collision, archShared) {
   const mPaving = flat(tex && tex.slab, tex ? 0xffffff : 0xa9a59b);           // weathered grey concrete slabs: garden paths
   const mPlaza = flat(tex && tex.diag, tex ? 0xffffff : 0x9aa0a8);            // diagonal blue-grey / light checker: plazas in front of buildings
   const mBeige = flat(null, 0xdccfae);
-  const mGrass = flat(tex && tex.grass, tex ? 0xffffff : 0x72a05a);
-  const mGround = new THREE.MeshStandardMaterial({ map: tex ? tex.ground : null, color: tex ? 0xffffff : 0xcfc6a6, roughness: 1 });
+  const mGrass = flat(tex && tex.grass, tex ? 0xffffff : 0x72a05a); mGrass.name = 'grass';
+  const mGround = new THREE.MeshStandardMaterial({ map: tex ? tex.ground : null, color: tex ? 0xffffff : 0xcfc6a6, roughness: 1 }); mGround.name = 'ground';
   const mSide = flat(tex && tex.slab, tex ? 0xffffff : 0xa9a59b);              // grey concrete sidewalks; only the kerb is painted red / white (field photos)
   const addMesh = (geo, mat, y = 0, name = '') => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.receiveShadow = true; m.name = name; group.add(m); return m; };
 

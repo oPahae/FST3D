@@ -1,15 +1,16 @@
 import { icon } from '../ui/icons.js';
+import { audio } from './audio.js';
 /** Settings menu (Esc): mouse sensitivity, invert Y, field of view, view bobbing, key bindings. Saved in localStorage. */
 export const DEFAULT_KEYS = { forward: 'z', back: 's', left: 'q', right: 'd', run: 'shift', jump: ' ', interact: 'k', view: 'v', inventory: 'r', names: 'o' };
 const LABELS = { forward: 'Avancer', back: 'Reculer', left: 'Gauche', right: 'Droite', run: 'Courir', jump: 'Sauter', interact: 'Interagir / entrer', view: 'Changer de vue', inventory: 'Inventaire', names: 'Noms des lieux' };
-const DEFAULTS = { sens: 1, invertY: false, fov: 55, bob: 1, keys: { ...DEFAULT_KEYS } };
+const DEFAULTS = { sens: 1, invertY: false, fov: 55, bob: 1, vol: { master: 1, music: 0.6, sfx: 0.8 } };
 export const keymap = { ...DEFAULT_KEYS };
-export const settings = { ...DEFAULTS };
+export const settings = { ...DEFAULTS, vol: { ...DEFAULTS.vol } };
 
 const nice = (k) => ({ ' ': 'Espace', shift: 'Maj', control: 'Ctrl', alt: 'Alt', tab: 'Tab', arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→' }[k] || k.toUpperCase());
 
 function load() {
-  try { const j = JSON.parse(localStorage.getItem('fst-settings') || 'null'); if (j) { Object.assign(settings, j); Object.assign(keymap, DEFAULT_KEYS, j.keys || {}); } } catch (_) {}
+  try { const j = JSON.parse(localStorage.getItem('fst-settings') || 'null'); if (j) { Object.assign(settings, j); settings.vol = { ...DEFAULTS.vol, ...(j.vol || {}) }; Object.assign(keymap, DEFAULT_KEYS, j.keys || {}); } } catch (_) {}
 }
 function save() { try { localStorage.setItem('fst-settings', JSON.stringify({ ...settings, keys: { ...keymap } })); } catch (_) {} }
 load();
@@ -25,13 +26,14 @@ const CSS = `
 #gSet .x{width:34px;height:34px;border-radius:9px;border:0;background:rgba(255,255,255,.07);color:#cfd8e6;cursor:pointer;font-size:15px;display:grid;place-items:center}
 #gSet .x:hover{background:rgba(255,255,255,.16)}
 #gSet nav{display:flex;gap:6px;margin:4px 22px 8px;padding:4px;background:rgba(255,255,255,.05);border-radius:11px}
-#gSet nav button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:9px;border:0;border-radius:8px;background:none;color:#98a6bb;font:600 13px inherit;font-family:inherit;cursor:pointer;transition:.15s}
+#gSet nav button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 4px;border:0;border-radius:8px;background:none;color:#98a6bb;font:600 13px inherit;font-family:inherit;cursor:pointer;transition:.15s}
 #gSet nav button.on{background:#262e3d;color:#ffd25a;box-shadow:0 1px 6px rgba(0,0,0,.3)}
 #gSet .body{flex:1;overflow:auto;padding:6px 22px 14px}
 #gSet .card{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);border-radius:13px;padding:6px 16px;margin-bottom:12px}
 #gSet .r{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.05)}
 #gSet .r:last-child{border:0}
 #gSet .r label{flex:1;font-size:13.5px}
+#gSet .r label.sw{flex:none;width:44px}
 #gSet .r .v{min-width:48px;text-align:right;color:#ffd25a;font-weight:800;font-size:13px;font-variant-numeric:tabular-nums}
 #gSet input[type=range]{-webkit-appearance:none;appearance:none;width:170px;height:6px;border-radius:6px;outline:0;cursor:pointer;background:linear-gradient(90deg,#ffc83d var(--p,50%),rgba(255,255,255,.14) var(--p,50%))}
 #gSet input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #ffb400;box-shadow:0 1px 6px rgba(0,0,0,.5)}
@@ -70,7 +72,7 @@ export class Settings {
     this.apply();
   }
   apply() {
-    const P = this.player; P.sens = settings.sens; P.invertY = settings.invertY; P.baseFov = settings.fov; P.bobScale = settings.bob; P.keymap = keymap;
+    const P = this.player; P.sens = settings.sens; P.invertY = settings.invertY; P.baseFov = settings.fov; P.bobScale = settings.bob; P.keymap = keymap; audio.setVolumes(settings.vol);
     if (this.camera) { P._fov = settings.fov; this.camera.fov = settings.fov; this.camera.updateProjectionMatrix(); }   // live: visible at once behind the panel
   }
   render() {
@@ -82,34 +84,47 @@ export class Settings {
       <div class="card">
         ${range('sFov', 'Champ de vision (FOV)', 50, 100, 1, S.fov, (v) => v + '°')}
         ${range('sBob', 'Intensité du view bobbing', 0, 2, 0.1, S.bob, (v) => (+v).toFixed(1) + '×')}</div>`;
+    const pct = (v) => Math.round(v * 100) + '%';
+    const audioTab = `<div class="card">
+        ${range('aMas', 'Volume général', 0, 1, 0.01, S.vol.master, pct)}
+        ${range('aMus', 'Musique', 0, 1, 0.01, S.vol.music, pct)}
+        ${range('aSfx', 'Effets sonores', 0, 1, 0.01, S.vol.sfx, pct)}</div>
+      <div class="st" style="padding:0 4px">La musique principale se joue en boucle ; chaque boss a son propre thème quand il t'attaque.</div>`;
     const keys = `<div class="card">${Object.keys(LABELS).map((a) => `<div class="r"><label>${LABELS[a]}</label><button class="kb ${this.listen === a ? 'on' : ''}" data-a="${a}">${this.listen === a ? 'appuyez…' : nice(keymap[a])}</button></div>`).join('')}
         <div class="r"><label>Objets de l'inventaire</label><span class="st">1 – 9 · molette</span></div></div>
       <div class="st" style="padding:0 4px">Cliquez sur une touche puis appuyez sur la nouvelle. Si elle est déjà utilisée, les deux actions s'échangent.</div>`;
     this.el.innerHTML = `<div class="box">
       <header><div class="ib">${icon('gear', '22px')}</div><h2>Paramètres<small>Appliqués instantanément</small></h2><button class="x" id="sX" title="Fermer (Échap)">${icon('close', '16px')}</button></header>
-      <nav><button data-t="view" class="${this.tab === 'view' ? 'on' : ''}">${icon('mouse', '16px')} Souris & vue</button><button data-t="keys" class="${this.tab === 'keys' ? 'on' : ''}">${icon('keyboard', '16px')} Touches</button></nav>
-      <div class="body">${this.tab === 'view' ? view : keys}</div>
+      <nav><button data-t="view" class="${this.tab === 'view' ? 'on' : ''}">${icon('mouse', '16px')} Souris & vue</button><button data-t="audio" class="${this.tab === 'audio' ? 'on' : ''}">${icon('speaker', '16px')} Audio</button><button data-t="keys" class="${this.tab === 'keys' ? 'on' : ''}">${icon('keyboard', '16px')} Touches</button></nav>
+      <div class="body">${this.tab === 'view' ? view : this.tab === 'audio' ? audioTab : keys}</div>
       <footer><span>Fermer : <b class="tag">Échap</b></span><button class="rs" id="sRs">${icon('reset', '14px')} Par défaut</button></footer></div>`;
     const q = (x) => this.el.querySelector(x);
     const bind = (id, key, fmt, min, max) => q('#' + id).addEventListener('input', (e) => { S[key] = +e.target.value; e.target.style.setProperty('--p', ((S[key] - min) / (max - min)) * 100 + '%'); q('#' + id + 'v').textContent = fmt(S[key]); save(); this.apply(); });
-    if (this.tab === 'view') {
+    if (this.tab === 'audio') {
+      const bv = (id, key, test) => { const el = q('#' + id); el.addEventListener('input', (e) => { S.vol[key] = +e.target.value; e.target.style.setProperty('--p', S.vol[key] * 100 + '%'); q('#' + id + 'v').textContent = pct(S.vol[key]); save(); this.apply(); }); el.addEventListener('change', () => audio.sfx(test, { throttle: 0.15 })); };
+      bv('aMas', 'master', 'sword_hit'); bv('aMus', 'music', 'pickup'); bv('aSfx', 'sfx', 'sword_hit');
+    } else if (this.tab === 'view') {
       bind('sSens', 'sens', (v) => v.toFixed(2) + '×', 0.2, 3); bind('sFov', 'fov', (v) => v + '°', 50, 100); bind('sBob', 'bob', (v) => v.toFixed(1) + '×', 0, 2);
       q('#sInv').addEventListener('change', (e) => { S.invertY = e.target.checked; save(); this.apply(); });
     } else this.el.querySelectorAll('.kb').forEach((b) => b.addEventListener('click', () => { this.listen = b.dataset.a; this.render(); }));
     this.el.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { this.tab = b.dataset.t; this.listen = null; this.render(); }));
     q('#sX').addEventListener('click', () => this.close());
-    q('#sRs').addEventListener('click', () => { Object.assign(S, DEFAULTS); Object.assign(keymap, DEFAULT_KEYS); save(); this.apply(); this.onChange(); this.render(); });
+    this.el.onclick = (e) => { if (e.target === this.el || e.target.closest('.box') === null) this.close(); };   // click outside the panel = close
+    q('#sRs').addEventListener('click', () => { Object.assign(S, DEFAULTS); S.vol = { ...DEFAULTS.vol }; Object.assign(keymap, DEFAULT_KEYS); save(); this.apply(); this.onChange(); this.render(); });
   }
   open() {
     if (this.isOpen) return; this.isOpen = true; this.openedAt = performance.now(); this.game.paused = true; this.player.keys.clear();
     if (document.exitPointerLock) document.exitPointerLock();
     this.render(); this.el.style.display = 'flex';
   }
-  close() {
-    if (!this.isOpen) return; this.isOpen = false; this.listen = null; this.game.paused = false; this.el.style.display = 'none';
-    try { const r = this.canvas.requestPointerLock && this.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+  /** true shortly after closing: the pointer-lock change caused by that very Esc press must not reopen the menu */
+  get justClosed() { return performance.now() - (this.closedAt || -1e9) < 900; }
+  close(byKey = false) {
+    if (!this.isOpen) return; this.isOpen = false; this.listen = null; this.game.paused = false; this.el.style.display = 'none'; this.closedAt = performance.now();
+    const lock = () => { try { const r = this.canvas.requestPointerLock && this.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} };
+    if (byKey) setTimeout(lock, 450); else lock();   // after Esc the browser would immediately release a lock taken in the same key press (menu reopening)
   }
-  toggle() { if (this.isOpen) this.close(); else this.open(); }
+  toggle() { if (this.isOpen) this.close(true); else this.open(); }
 }
 export function hintHtml() {
   const k = (a) => nice(keymap[a]);
