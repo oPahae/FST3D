@@ -1,0 +1,1 @@
+Mettez vos images (.png / .jpg / .webp) ici, puis relancez 'npm run dev' ou 'npm run build' (ou 'npm run ecran') : la liste index.json est régénérée automatiquement. Elles défilent sur l'écran de la salle D04 (ordre alphabétique/numérique).

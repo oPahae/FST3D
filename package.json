@@ -14,9 +14,9 @@
     "assumptions": "node scripts/export-assumptions.mjs",
     "qa:install": "npm i -D puppeteer-core @sparticuz/chromium",
     "qa:behaviour": "sh qa/run.sh qa/behaviour.mjs",
-    "vids": "node scripts/gen-vids.mjs",
-    "predev": "node scripts/gen-vids.mjs",
-    "prebuild": "node scripts/gen-vids.mjs"
+    "ecran": "node scripts/gen-ecran.mjs",
+    "predev": "node scripts/gen-ecran.mjs",
+    "prebuild": "node scripts/gen-ecran.mjs"
   },
   "dependencies": {
     "polygon-clipping": "^0.15.7",

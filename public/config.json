@@ -1,0 +1,65 @@
+{
+  "_aide": "Pour chaque musique de public/osts : title = nom du morceau, owner = propriétaire / artiste, image = chemin d'une image (relatif à public/, ex. osts/covers/main.jpg). Laisse vide pour ne rien afficher.",
+  "music": {
+    "lobby": {
+      "title": "The Other Side of the Sea",
+      "owner": "Attack on Titan",
+      "image": "osts/covers/aot.jpg"
+    },
+    "main": {
+      "title": "Omake-pfadlib",
+      "owner": "Attack on Titan",
+      "image": "osts/covers/aot.jpg"
+    },
+    "Tal7a": {
+      "title": "Course Select",
+      "owner": "Biker Mice",
+      "image": "osts/covers/bikermice.jpg"
+    },
+    "Polfan": {
+      "title": "Square Town",
+      "owner": "Biker Mice",
+      "image": "osts/covers/bikermice.jpg"
+    },
+    "Po3iyad": {
+      "title": "2Volt",
+      "owner": "Attack on Titan",
+      "image": "osts/covers/aot.jpg"
+    },
+    "Shipani": {
+      "title": "XL-TT",
+      "owner": "Attack on Titan",
+      "image": "osts/covers/aot.jpg"
+    },
+    "3apod": {
+      "title": "Goal & Lap Screen",
+      "owner": "Biker Mice",
+      "image": "osts/covers/bikermice.jpg"
+    },
+    "9ash9ashi": {
+      "title": "Kyo Kusanagi's Theme",
+      "owner": "Kof '98",
+      "image": "osts/covers/kof.jpg"
+    },
+    "L7arti": {
+      "title": "The Other Side of the Sea",
+      "owner": "Attack on Titan",
+      "image": "osts/covers/aot.jpg"
+    },
+    "Pnmkhlof": {
+      "title": "Kira's Theme",
+      "owner": "Death Note",
+      "image": "osts/covers/deathnote.jpg"
+    },
+    "Nasserdine": {
+      "title": "Vogel im Kafïg",
+      "owner": "Attack on Titan",
+      "image": "osts/covers/aot.jpg"
+    },
+    "end": {
+      "title": "Name of Love",
+      "owner": "Attack on Titan",
+      "image": "osts/covers/aot.jpg"
+    }
+  }
+}

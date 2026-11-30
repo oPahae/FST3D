@@ -93,3 +93,74 @@ Debug : `?world=library|amphi|d04&slot=0` démarre directement dans un intérieu
 - `src/game/mobs.js` : humanoïde détaillé (manches, gants, bottes, genouillères, ceinture, yeux, sourcils, crocs) + identité propre à chaque boss (bandeau/barbe Tal7a, capuche et fioles Polfan, casque à cornes Po3iyad, cheveux d'éclairs Shipani, chapeau/manteau 3apod, cheveux de flammes 9ash9ashi, armure/bouclier L7arti, couronne Pnmkhlof, cornes/anneau violet Nasserdine) avec cape qui ondule et orbes qui tournent.
 - Monstres : 3 variantes aléatoires (diablotin à cornes et queue, brute à pointes et défenses, crâne masqué).
 - Items : icônes 64 px ombrées/contournées (épées, pommes, perle, pistolet, potions, diamant) et modèles 3D plus détaillés (lame biseautée, garde dorée, pommeau, pomme avec feuille, fiole de verre…).
+
+## v10 — Sons et musiques
+- **Effets sonores** : 46 fichiers `public/sounds/*.mp3` créés par synthèse (`python3 tools/gen_sounds.py` les régénère) : pas sur gazon / sol dur (3 variantes), épée (coup dans le vide, impact), pistolet (tir, vide, rechargement), ender pearl (lancer, téléportation), manger, boire, dégâts/mort du joueur, monstres (grognement, pas, attaque, dégâts, mort), bosses (rugissement, pas lourds, coup, dégâts, mort) et pouvoirs (marteau, poison, foudre/tonnerre, boule de feu, énergie, téléportation, invocation, obscurité), régénération, diamant, fin de stage.
+- Les sons des ennemis sont **spatialisés** (volume selon la distance, panoramique gauche/droite) ; le rugissement/les pas d'un boss sont plus graves quand il est grand.
+- Le type de sol (gazon / dur) est détecté sous le joueur (`src/gameplay/surface.js`, mis en cache par case de 1,5 m).
+- **Musiques** : `public/osts/main.mp3` (thème principal) et `public/osts/<NomDuBoss>.mp3` (ex. `Tal7a.mp3`), lues en boucle avec fondu enchaîné. Le thème d'un boss démarre quand il t'attaque ; retour au thème principal à ta mort / sa défaite / en intérieur. Fichier absent = ignoré (le boss prend le thème principal). Voir `public/osts/LISEZ-MOI.txt`.
+- **Paramètres → onglet Audio** : volume général, musique, effets sonores (appliqués en direct, sauvegardés).
+
+## v10.1 — Correctifs sons
+- Détection du sol : l'herbe « ground » (grande pelouse entre les bâtiments) n'était pas reconnue → les pas sonnaient « sol » presque partout. Corrigé (gazon = pelouses + terrain ouvert).
+- Nouveau son d'épée (3 variantes) : « swish » aérien dont le spectre monte vers l'aigu + fin liseré métallique.
+- Nouveau pas sur sol dur (3 variantes) : talon (transitoire + résonance + choc grave) puis pointe du pied.
+
+## v10.2 — Sons plus doux
+- Pas sur sol dur : simple « tap » étouffé (grave, sans claquement ni sifflement), volume réduit.
+- Épée : coup dans le vide = souffle grave et court (sans sifflement/métal) ; impact = choc sourd (sans résonance métallique) ; volumes réduits.
+
+## v11 — Accueil, prologue, musique persistante
+- Vies des boss : Tal7a 20, Polfan 30, Po3iyad 60, Shipani 100, 3apod 150, 9ash9ashi 250, L7arti 300, Pnmkhlof 400, Nasserdine 500.
+- Paramètres : largeur du toggle « Inverser l'axe vertical » corrigée.
+- Musique : le thème d'un boss reste actif (même dans les intérieurs et à l'écran de mort) jusqu'à sa défaite (`engaged`).
+- **Écran d'accueil** (`src/ui/lobby.js`) : fond `public/home.png` (dégradé si absent), musique `public/osts/lobby.mp3`, « Single player » et « Multi player » (verrouillé, cadenas + « Ce mode sera disponible bientôt »).
+- **Prologue** : spawn dans le passage menant à l'East connector patio ; le Doyen explique le virus zombie, donne la minimap (en bas à droite) et désigne Tofi9 (point vert). Distance affichée en haut de l'écran (avec flèche). Tofi9 donne Wooden Sword + 5 Apples ; les stages commencent en sortant de la buvette (musique : main.mp3 avant, thème du boss ensuite). L'inventaire démarre vide.
+- Tofi9 se tient désormais sur le sol de la buvette des profs, devant le comptoir (plus dans la caisse).
+
+## v11.1 — Corrections
+- Musique : le thème du boss du stage joue aussi pendant les deux écrans de transition (« Stage terminé » et « Stage N/9 ») ; main.mp3 seulement avant le premier stage et à la fin.
+- Son « manger » refait (croquement net + mastication douce) ; `python3 tools/gen_sounds.py eat` ne régénère que ce son.
+- Minimap : les lieux entrables sont des points jaunes (la buvette des profs reste verte).
+- Écran D04 : slider d'images de `public/ecran/` (plus de `public/vids/`) : boutons ‹ ›, curseur, flèches ← →, glissement animé, L = lumière. `npm run ecran` (ou dev/build) régénère `public/ecran/index.json`.
+- Triangles d'entrée visibles à travers les murs quand on est à plus de 12 m.
+- Menu Paramètres : Échap ne le rouvre plus juste après l'avoir fermé ; un clic en dehors du panneau le ferme.
+- Diamants : un boss donne 1/4 de ses points de vie (Shipani 25, Nasserdine 125…).
+
+## v12 — Accueil illustré, fin de jeu
+- **Accueil** : nouvelle image `public/home.png` (design adapté : titre en haut, boutons en bas). Un écran de chargement avec barre de progression (image + musique `lobby.mp3` + construction du campus) s'affiche d'abord ; la page n'apparaît qu'une fois tout chargé.
+- **Musique** : 1 seconde de silence entre deux pistes (fondu sortant, pause, fondu entrant) — `audio.js`.
+- **Mort de Nasserdine** (`src/game/finale.js`) : les monstres meurent ; son énergie se dissipe, il s'affaisse peu à peu, puis explose ; l'onde d'énergie traverse toute la FST ; les 9 boss apparaissent devant le joueur, guéris et redevenus humains ; Pnmkhlof remercie, Nasserdine dit que le joueur est le héros de la FST, les autres profs remercient ; Tofi9 arrive et félicite ; puis scène du Doyen et de la médaille.
+- **Écran « The End »** (`src/ui/endScreen.js`) : note sur 5 étoiles (temps + morts), statistiques (temps, morts, professeurs libérés, monstres vaincus, diamants gagnés) et crédits défilants. Les noms des crédits se modifient dans la constante `CREDITS` du fichier.
+- Le chronomètre démarre avec « Single player » et s'arrête à la mort de Nasserdine ; les pauses (Échap) ne comptent pas.
+
+## v12.1 — Raccourcis de test
+- **Maj + Ctrl + Alt + S** : commence le jeu sur place (saute le prologue et Tofi9, donne l'épée en bois et les pommes, minimap, lance le stage 1).
+- **Maj + Ctrl + Alt + G** : donne une « Netherite Sword » (dégâts 250).
+
+## v12.2
+- Musique : à la mort de Nasserdine, son thème s'arrête et `public/osts/end.mp3` joue jusqu'à la fin du jeu (thème principal si le fichier est absent).
+- Crédits : partie « Sons & musiques » supprimée, « Technologies » détaillée, auteur : LAMRISSI Bahaa-eddine.
+
+## v13
+- **Bug de musique bloquée corrigé** : la cause était qu'une piste encore « en chargement » (ou jamais signalée prête) empêchait le changement de piste, la musique du stage précédent restait alors jusqu'à la fin. Désormais : la musique voulue est dérivée de l'état du jeu à chaque frame (`Game.musicFor()`), la piste cible est toujours la piste demandée (seul un fichier absent ramène au thème principal, et un fichier bloqué plus de 6 s laisse le thème principal en attendant), un chien de garde relance les pistes qui ne chargent pas, et une transition ne peut pas durer plus de 6 s.
+- Accueil : plus de texte « Clique n'importe où… » ; la musique est lancée dès la fin du chargement (si le navigateur bloque l'autoplay, elle démarre au premier clic/touche).
+- Son des pas sur sol dur augmenté.
+- **Maj + Ctrl + Alt + T** : téléporte à côté du boss actuel.
+- Polfan (version humaine) : femme avec foulard et jupe longue. Tofi9 : chauve, avec barbe.
+- Touche C (lignes de collision) supprimée.
+- Paramètres > Audio : le texte est remplacé par la carte « En cours de lecture » (image, titre, propriétaire) lue dans `public/config.json`.
+
+## v14
+- **Feedback** (écran d'accueil, bouton « Donner mon avis ») : formulaire nom complet / email / message (validation), envoyé par `src/net/mail.js` vers `https://pahae-utils.vercel.app/api/mail?email=lam.bahae7@gmail.com&subject=…&text=…&html=…`. Le destinataire et l'URL du relais sont les constantes en haut de ce fichier.
+- **Fin de jeu** : sous les étoiles, saisie du nom du joueur (style jeu) ; à la validation, un email « X a fini FST ZOMBIE » avec les statistiques (temps, morts, professeurs, monstres, diamants, note, date) est envoyé.
+- **Mobile** : `src/entry.js` détecte un téléphone/tablette tactile et redirige sur place vers `/tel` (page « version mobile bientôt disponible », `src/ui/telPage.js` + copie statique `public/tel/index.html`). `?desktop=1` ignore la détection.
+- La saisie dans un champ texte n'est plus interceptée par les raccourcis du jeu.
+
+## v14.1 — Musique
+- Le thème du boss démarre dès l'écran « Stage N/9 » : tous les thèmes sont téléchargés en arrière-plan dès que la musique de l'accueil est prête (`audio.preload`), 1 s de silence est placée avant l'écran du stage (la musique de l'écran « Stage terminé » s'arrête après ~1 s), puis le nouveau thème démarre immédiatement (fondu rapide). Le premier stage démarre aussi tout de suite.
+- Accueil : la musique tente de se lancer avec le son dès la fin du chargement ; si le navigateur refuse (politique d'autoplay), elle joue en sourdine et le son est activé au moindre clic/touche (ou dès que le navigateur l'autorise).
+
+## v14.2
+- Accueil : à la fin du chargement, le bouton « Entrer dans le jeu » apparaît ; au clic (Entrée marche aussi), la page d'accueil s'affiche et la musique `lobby.mp3` démarre (le clic autorise le son dans le navigateur).
+- Écran de crédits : la barre de défilement au milieu de l'écran est supprimée.
