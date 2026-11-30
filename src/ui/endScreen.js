@@ -1,5 +1,6 @@
 import { icon } from './icons.js';
 import { sendFinish, esc } from '../net/mail.js';
+import { audio } from '../game/audio.js';
 
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || '/';
 /** Names shown in the credits: edit here. */
@@ -76,6 +77,14 @@ export function rate(timeS, deaths) {
   return { stars, name: ['', 'Rescapé', 'Survivant', 'Brave étudiant', 'Héros de la FST', 'Légende de la FST'][stars] };
 }
 
+/** Credits sections + a "Musiques" section built from public/config.json (title and owner of each track), placed after the technologies */
+function creditSections() {
+  const list = Object.values((audio.config && audio.config.music) || {}).filter((m) => m && m.title && m.owner).map((m) => `${esc(m.title)} — ${esc(m.owner)}`);
+  const out = CREDITS.sections.map(([h, l]) => [h, l.map(esc)]);
+  if (list.length) { const i = out.findIndex(([h]) => h === 'Technologies'); out.splice(i < 0 ? out.length : i + 1, 0, ['Musiques', list]); }
+  return out;
+}
+
 /** "The End": rating, statistics and rolling credits. */
 export function showEnd({ time, deaths, monsters, bosses, diamonds, onReplay }) {
   if (!document.getElementById('gEndCss')) { const st = document.createElement('style'); st.id = 'gEndCss'; st.textContent = CSS; document.head.appendChild(st); }
@@ -100,7 +109,7 @@ export function showEnd({ time, deaths, monsters, bosses, diamonds, onReplay }) 
     </div>
     <div class="right"><div class="roll">
       <div class="big">${CREDITS.title}</div>
-      ${CREDITS.sections.map(([h, l]) => `<h2>${h}</h2>${l.map((x) => `<p>${x}</p>`).join('')}`).join('')}
+      ${creditSections().map(([h, l]) => `<h2>${esc(h)}</h2>${l.map((x) => `<p>${x}</p>`).join('')}`).join('')}
       <div class="big" style="margin-bottom:30vh">Fin</div>
     </div></div>`;
   document.body.appendChild(el);
