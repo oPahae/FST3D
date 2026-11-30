@@ -4,7 +4,10 @@ import { Enemies, BOSSES } from './enemies.js';
 import { createGameHud } from './hud.js';
 import { makePerson } from '../interiors/kit.js';
 import { keymap } from './settings.js';
+import { audio } from './audio.js';
 import { icon } from '../ui/icons.js';
+import { installFinale } from './finale.js';
+import { showEnd } from '../ui/endScreen.js';
 
 const MAXH = 10, STAGES = BOSSES.length;
 
@@ -13,10 +16,12 @@ export class Game {
   constructor({ scene, camera, renderer, player, campus, worlds, sun, hemi, skyDome }) {
     Object.assign(this, { scene, camera, renderer, player, campus, worlds, sun, hemi, skyDome });
     this.health = MAXH; this.hunger = MAXH; this.diamonds = 0;
-    this.inv = new Inventory(); this.inv.add('wooden_sword'); this.inv.add('apple', 5);
+    this.inv = new Inventory();   // empty: Tofi9 hands over the Wooden Sword and the apples
+    this.hasMap = false;
     this.fx = {};            // active effects: name -> seconds left
     this.act = null;         // eating / drinking / reloading
     this.cdAtk = 0; this.swing = 0; this.hungerT = 0; this.regenT = 0;
+    this.playTime = 0; this.deaths = 0; this.kills = 0; this.earned = 0; this.clockStop = false; this.endMusic = false;
     this.stage = 0; this.phase = 'init';   // init | intro | play | trans | dead | end
     this.mouse = [false, false, false]; this.invOpen = false; this.held = null;
     this.darkT = 0; this.dark = 0; this.base = { sun: sun.intensity, hemi: hemi.intensity, env: scene.environmentIntensity };
@@ -54,6 +59,10 @@ export class Game {
     for (const e of this.enemies.list) {
       g.beginPath(); g.arc(e.x - P.pos.x, e.z - P.pos.z, e.boss ? 5 : 2.6, 0, 7); g.fillStyle = 'rgba(235,30,30,.95)'; g.fill(); g.lineWidth = 0.9; g.strokeStyle = '#fff'; g.stroke();
     }
+    for (const d of this.worlds.campusDoors || []) {   // enterable places: yellow dots (the staff buvette keeps its green one)
+      if (d.world === 'profs') continue; const dx = d.x - P.pos.x, dz = d.z - P.pos.z; if (Math.hypot(dx, dz) > view - 2) continue;
+      g.beginPath(); g.arc(dx, dz, 3.8, 0, 7); g.fillStyle = '#ffc928'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = '#fff'; g.stroke();
+    }
     if (this.profsDoor) {   // Buvette des profs: green dot (pinned on the rim when far away)
       let dx = this.profsDoor.x - P.pos.x, dz = this.profsDoor.z - P.pos.z; const dd = Math.hypot(dx, dz), lim = view - 4;
       if (dd > lim) { dx *= lim / dd; dz *= lim / dd; }
@@ -67,7 +76,11 @@ export class Game {
   get busy() { return this.worlds.mode || this.worlds.fade; }
   onKey(e) {
     const k = e.key.toLowerCase();
-    if (this.phase === 'end') { if (!e.repeat && (k === 'k' || k === 'enter' || k === ' ')) this.endNext && this.endNext(); return true; }
+    if (e.shiftKey && e.ctrlKey && e.altKey && !e.repeat) {   // test shortcuts: Shift+Ctrl+Alt+S = start the game here, +G = Netherite Sword (250 dmg)
+      if (e.code === 'KeyS') { this.debugStart(); return true; }
+      if (e.code === 'KeyG') { if (this.inv.add('netherite_sword')) this.say('Inventaire plein.', 1500); else { this.hud.showName(this.inv); this.say('Netherite Sword obtenue', 1500); audio.sfx('pickup'); } return true; }
+    }
+    if (this.phase === 'end' || this.phase === 'prologue' || this.phase === 'finale') { if (!e.repeat && (k === 'k' || k === 'enter' || k === ' ')) this.endNext && this.endNext(); return true; }
     if (this.busy) return false;
     if (this.invOpen) { if (!e.repeat && (k === keymap.inventory || k === 'escape')) { this.toggleInv(false); } return k === keymap.inventory || k === 'escape'; }
     if (e.repeat) return false;
@@ -116,16 +129,16 @@ export class Game {
   // ---- stats ------------------------------------------------------------------------------------------------------------------------
   say(t, ms) { this.hud.msg(t, ms); }
   shakeCam(v) { this.player.shake = Math.max(this.player.shake, v); }
-  darken(sec) { this.darkT = sec; this.say('Nasserdine fait l\'obscurité !', 2500); }
+  darken(sec) { this.darkT = sec; audio.sfx('darkness'); this.say('Nasserdine fait l\'obscurité !', 2500); }
   heal(n) { this.health = Math.min(MAXH, this.health + n); }
   hurt(n, src) {
     if (this.player.dead || this.phase !== 'play' || this.fx.untouchable > 0 || this.worlds.inside) return;
-    this.health = Math.max(0, this.health - n); this.hud.hurtFlash();
+    this.health = Math.max(0, this.health - n); this.hud.hurtFlash(); audio.sfx(this.health <= 0 ? 'player_die' : (src === 'melee' ? 'boss_hit' : 'player_hurt'), { throttle: 0.2 }); if (src === 'melee' && this.health > 0) audio.sfx('player_hurt', { vol: 0.7, throttle: 0.2 });
     if (src === 'hammer' || src === 'lightning') this.shakeCam(0.2);
     if (this.health <= 0) this.die();
   }
   die() {
-    this.player.dead = true; this.phase = 'dead'; this.hud.transition('Vous êtes mort', 'Le boss garde sa vie — retournez le chercher !', true);
+    this.deaths++; this.player.dead = true; this.phase = 'dead'; this.hud.transition('Vous êtes mort', 'Le boss garde sa vie — retournez le chercher !', true);
     setTimeout(() => {
       this.health = MAXH; this.hunger = MAXH; this.fx = {}; this.player.dead = false; this.darkT = 0;
       const g = this.campus.entrance; this.player.teleport(g[0], g[1] - 10, 0); this.hud.transition('', '', false); this.phase = 'play';
@@ -133,10 +146,12 @@ export class Game {
     }, 3000);
   }
   onKill(e) {
-    if (!e.boss) { this.diamonds += 1; return; }
-    this.diamonds += e.max; this.enemies.clearMinions(); this.phase = 'trans'; this.darkT = 0;
-    this.say(`${e.name} vaincu ! +${e.max} diamants`, 3000);
-    this.hud.transition(`Stage ${this.stage + 1} terminé !`, `${e.name} vaincu · +${e.max} diamants`, true);
+    if (!e.boss) { this.diamonds += 1; this.earned += 1; this.kills++; audio.sfx('pickup'); return; }
+    const gain = Math.round(e.max / 4); this.diamonds += gain; this.earned += gain;
+    if (e.name === 'Nasserdine') { this.victory(e); return; }   // last boss: death cutscene, cured professors, then the Dean
+    audio.sfx('stage_clear', { vol: 0.9 }); this.enemies.clearMinions(); this.phase = 'trans'; this.darkT = 0;
+    this.say(`${e.name} vaincu ! +${gain} diamants`, 3000);
+    this.hud.transition(`Stage ${this.stage + 1} terminé !`, `${e.name} vaincu · +${gain} diamants`, true);
     setTimeout(() => { if (this.stage + 1 < STAGES) this.startStage(this.stage + 1); else this.ending(); }, 2800);
   }
   buy(id, price) {
@@ -146,15 +161,68 @@ export class Game {
   }
 
   // ---- stages -------------------------------------------------------------------------------------------------------------------
-  start() { this.profsDoor = (this.worlds.campusDoors || []).find((d) => d.world === 'profs') || null; this.startStage(0); }
+  start() { this.profsDoor = (this.worlds.campusDoors || []).find((d) => d.world === 'profs') || null; this.phase = 'lobby'; this.paused = true; audio.music('lobby'); this.hud.root.style.display = 'none'; }
+  /** "Single player": prologue. The Dean waits in the passage leading to the East connector patio, then Tofi9 gives the starting kit. */
+  begin() {
+    const P = this.player, S = this.campus.layout ? 150 : 150, sx = 0.372 * S, sz = 0.0152 * S;
+    this.playTime = 0; this.deaths = 0; this.kills = 0; this.earned = 0; this.clockStop = false;
+    this.endMusic = false;
+    this.paused = false; this.hud.root.style.display = ''; this.phase = 'prologue'; P.teleport(sx, sz, -Math.PI / 2); P.keys.clear(); P.camYaw = -Math.PI / 2; P.camPitch = 0.15;
+    if (document.exitPointerLock) document.exitPointerLock();
+    const dx = 1, dz = 0, ex = sx + 4.2, ez = sz;
+    const doyen = makePerson({ top: 0x15151c, bottom: 0x15151c, skin: 0xd9b08c, hair: 0xd8d8d8, seated: false, shoes: 0x111111 });
+    doyen.scale.setScalar(1.05); doyen.position.set(ex, this.campus.collision.groundHeight(ex, ez), ez); doyen.rotation.y = Math.atan2(-dx, -dz); this.scene.add(doyen); this.doyen = doyen;
+    const oy = doyen.position.y;
+    P.camOverride = { pos: new THREE.Vector3(ex - 3.4, oy + 1.65, ez + 0.5), target: new THREE.Vector3(ex, oy + 1.55, ez), fov: 45 };
+    P.avatar.visible = false; document.getElementById('gDlg').onclick = () => this.endNext && this.endNext();
+    const WHO = 'Le Doyen — Abdelmajid FARCHI';
+    const lines = [
+      'Étudiant ! Dieu merci, tu es là. Je suis le Doyen de la FST de Settat.',
+      'Un terrible virus zombie s\'est répandu : nos professeurs sont infectés. Ils ont perdu la raison et attaquent tout ce qui bouge.',
+      'Tu es notre dernier espoir. Il faut sauver la FST !',
+      'Prends cette minimap. Elle te montre les environs, et les monstres apparaissent en rouge.',
+      'Cherche d\'abord le professeur Tofi9, le seul à ne pas être infecté. Il est indiqué en vert sur la minimap.',
+      'La distance qui te sépare de lui s\'affiche en haut de l\'écran. Il t\'attend à la Buvette des profs.',
+      'Bon courage, et reviens-nous vivant !',
+    ];
+    let i = 0, ch = 0; const dlg = this.hud.dialog;
+    const type = () => { if (this.phase !== 'prologue' || this._lineId !== i + ':' + lines[i]) return; ch++; dlg(WHO, lines[i].slice(0, ch), '[K] / clic : continuer'); if (ch < lines[i].length) setTimeout(type, 24); };
+    const show = () => { this._lineId = i + ':' + lines[i]; ch = 0; if (i === 3) { this.hasMap = true; this.hud.mini.classList.add('gain'); this.hud.msg('Minimap obtenue !', 2600); audio.sfx('pickup'); } type(); };
+    this.endNext = () => {
+      if (this.phase !== 'prologue') return;
+      if (ch < lines[i].length) { ch = lines[i].length; dlg(WHO, lines[i], '[K] / clic : continuer'); return; }
+      i++; if (i >= lines.length) { this._endPrologue(); return; } show();
+    };
+    show();
+  }
+  /** test shortcut: skip the prologue and Tofi9, get the kit and start stage 1 on the spot */
+  debugStart() {
+    if (this.phase === 'lobby' || this.phase === 'init' || this.phase === 'play' || this.phase === 'intro' || this.phase === 'trans' || this.phase === 'dead' || this.phase === 'finale' || this.phase === 'end') return;
+    if (this.phase === 'prologue') { this._endPrologue(); if (this.doyen) { this.scene.remove(this.doyen); this.doyen = null; } }
+    this.hasMap = true; this.hud.mini.classList.add('gain'); if (this.worlds.inside && this.worlds.leaveNow) this.worlds.leaveNow();
+    if (this.phase === 'find') this.giveKit(); this.clockStop = false; this.say('Mode test : le jeu commence', 2000);
+  }
+  _endPrologue() {
+    const P = this.player; this.hud.dialog(null); this.phase = 'find'; P.camOverride = null; P.avatar.visible = true; P._camInit = false; this.endNext = null; this._lineId = null;
+    this.say('Trouve Tofi9 à la Buvette des profs (point vert)', 4000);
+  }
+  /** top-of-screen guide towards Tofi9 while looking for him */
+  _guide(inside) {
+    const on = this.phase === 'find' && !inside && this.profsDoor && !this.player.camOverride;
+    if (!on) { this.hud.guide(false); return; }
+    const P = this.player, dx = this.profsDoor.x - P.pos.x, dz = this.profsDoor.z - P.pos.z, y = P.camYaw;
+    this.hud.guide(true, Math.hypot(dx, dz), Math.atan2(dx * Math.cos(y) - dz * Math.sin(y), -dx * Math.sin(y) - dz * Math.cos(y)));
+  }
+  /** called by Tofi9 once he has given the kit */
+  giveKit() { this.inv.add('wooden_sword'); this.inv.add('apple', 5); this.hud.showName(this.inv); this.phase = 'ready'; this.hud.guide(false); }
   startStage(i) {
-    this.stage = i; this.enemies.clearAll(); this.phase = 'intro';
+    this.stage = i; this.enemies.clearAll(); this.phase = 'intro'; this.stageMusic = BOSSES[i].name;   // the boss theme also plays on the two transition screens
     const P = this.player.pos, [x, z] = this.enemies.randomSpot(P.x, P.z, 70, 220); this.enemies.spawnBoss(i, x, z);
     this.hud.transition(`Stage ${i + 1}/${STAGES}`, `Trouvez et battez ${BOSSES[i].name}`, true);
     setTimeout(() => { this.hud.transition('', '', false); if (this.phase === 'intro') this.phase = 'play'; }, 2600);
   }
   ending() {
-    this.phase = 'end'; this.enemies.clearAll(); if (document.exitPointerLock) document.exitPointerLock(); document.getElementById('gDlg').onclick = () => this.endNext && this.endNext();
+    this.phase = 'end'; this.stageMusic = null; this.enemies.clearAll(); if (document.exitPointerLock) document.exitPointerLock(); document.getElementById('gDlg').onclick = () => this.endNext && this.endNext();
     const P = this.player, dx = -Math.sin(P.camYaw), dz = -Math.cos(P.camYaw);
     const doyen = makePerson({ top: 0x15151c, bottom: 0x15151c, skin: 0xd9b08c, hair: 0xd8d8d8, seated: false, shoes: 0x111111 });
     doyen.scale.setScalar(1.05); const dxp = P.pos.x + dx * 4, dzp = P.pos.z + dz * 4; doyen.position.set(dxp, this.campus.collision.groundHeight(dxp, dzp), dzp); doyen.rotation.y = Math.atan2(-dx, -dz);
@@ -173,23 +241,23 @@ export class Game {
     this._medalT = 0;
   }
   finale() {
-    this.step = 'fin'; if (document.exitPointerLock) document.exitPointerLock(); this.hud.dialog(null); this.hud.transition('The End', 'Médaille d\'or · Merci d\'avoir joué', true); this.hud.trans.style.pointerEvents = 'auto';
-    this.hud.trans.insertAdjacentHTML('beforeend', '<button style="margin-top:26px;padding:10px 22px;border:0;border-radius:9px;background:#ffd25a;font-weight:800;cursor:pointer;font-size:15px" onclick="location.reload()">Rejouer</button>');
+    this.step = 'fin'; if (document.exitPointerLock) document.exitPointerLock(); this.hud.dialog(null); this.hud.transition('', '', false);
+    showEnd({ time: this.playTime, deaths: this.deaths, monsters: this.kills + STAGES, bosses: STAGES, diamonds: this.earned });
   }
 
   // ---- items ----------------------------------------------------------------------------------------------------------------------
   useItem() {   // right click: eat / drink / reload
     if (this.act || this.cdAtk > 0 && false) return;
     const s = this.inv.current; if (!s) return; const it = ITEMS[s.id];
-    if (it.type === 'food') { if (this.hunger >= MAXH && !it.effect) { this.say('Vous n\'avez pas faim.', 1200); return; } this.act = { type: 'eat', t: 0, dur: 2, slot: this.inv.sel, id: s.id }; }
-    else if (it.type === 'potion') this.act = { type: 'drink', t: 0, dur: 2, slot: this.inv.sel, id: s.id };
-    else if (it.type === 'gun') { if ((s.mag ?? it.mag) >= it.mag) return; this.act = { type: 'reload', t: 0, dur: 1.5, slot: this.inv.sel, id: s.id }; }
+    if (it.type === 'food') { if (this.hunger >= MAXH && !it.effect) { this.say('Vous n\'avez pas faim.', 1200); return; } this.act = { type: 'eat', t: 0, dur: 2, slot: this.inv.sel, id: s.id }; this._actSnd = audio.sfx('eat', { jitter: 0.02 }); }
+    else if (it.type === 'potion') { this.act = { type: 'drink', t: 0, dur: 2, slot: this.inv.sel, id: s.id }; this._actSnd = audio.sfx('drink', { jitter: 0.02 }); }
+    else if (it.type === 'gun') { if ((s.mag ?? it.mag) >= it.mag) return; this.act = { type: 'reload', t: 0, dur: 1.5, slot: this.inv.sel, id: s.id }; this._actSnd = audio.sfx('gun_reload', { jitter: 0.02 }); }
     else if (it.type === 'pearl') this.throwPearl();
   }
   _finishAct() {
     const a = this.act, s = this.inv.slots[a.slot]; this.act = null; if (!s || s.id !== a.id) return; const it = ITEMS[s.id];
     if (a.type === 'eat') { this.hunger = Math.min(MAXH, this.hunger + it.hunger); if (it.effect) this.fx[it.effect[0]] = it.effect[1]; this.inv.take(a.slot); }
-    else if (a.type === 'drink') { this.fx[it.effect[0]] = it.effect[1]; this.inv.take(a.slot); }
+    else if (a.type === 'drink') { this.fx[it.effect[0]] = it.effect[1]; this.inv.take(a.slot); if (it.effect[0] === 'regeneration') audio.sfx('regen'); }
     else if (a.type === 'reload') s.mag = it.mag;
   }
   attack() {   // left click: use the item as a weapon (aim with the crosshair)
@@ -197,8 +265,8 @@ export class Game {
     const P = this.player, s = this.inv.current, it = s && ITEMS[s.id], mul = this.fx.strength > 0 ? 2 : 1, dir = P.lookDir(), inside = this.worlds.inside;
     const cam = this.camera.position, cdir = new THREE.Vector3(); this.camera.getWorldDirection(cdir);
     if (it && it.type === 'gun') {
-      if ((s.mag ?? it.mag) <= 0) { this.say('Chargeur vide — clic droit pour recharger', 1500); this.cdAtk = 0.3; return; }
-      s.mag = (s.mag ?? it.mag) - 1; this.cdAtk = 0.35; this.swing = 0.6; P.facing = P.camYaw;
+      if ((s.mag ?? it.mag) <= 0) { this.say('Chargeur vide — clic droit pour recharger', 1500); this.cdAtk = 0.3; audio.sfx('gun_empty'); return; }
+      audio.sfx('gun_shot'); s.mag = (s.mag ?? it.mag) - 1; this.cdAtk = 0.35; this.swing = 0.6; P.facing = P.camYaw;
       const spent = s.mag <= 0 ? this.inv.sel : -1, finish = () => { if (spent >= 0) { this.inv.slots[spent] = null; this.say('Gun vide : elle disparaît', 1500); } };
       if (inside) { finish(); return; }
       const col = this.campus.collision; let range = 90; col.playerY = 0;
@@ -206,23 +274,23 @@ export class Game {
       const h = this.enemies.rayHit(cam, cdir, range), end = cam.clone().addScaledVector(cdir, h ? h.t : Math.min(range, 50));
       const hand = P.eye().add(new THREE.Vector3(cdir.z * 0.25, -0.3, -cdir.x * 0.25));
       this.enemies.fxTracer(hand, end);
-      if (h) this.enemies.hurtEnemy(h.e, it.dmg * mul, P.pos);
+      if (h) { this.enemies.hurtEnemy(h.e, it.dmg * mul, P.pos); audio.sfx('hit_flesh', { at: h.e, vol: 0.7, ref: 30 }); }
       finish(); return;
     }
     if (it && it.type === 'pearl') return;
     if (it && (it.type === 'food' || it.type === 'potion')) return;
-    this.cdAtk = 0.45; this.swing = 1; P.facing = P.camYaw;
+    this.cdAtk = 0.45; this.swing = 1; P.facing = P.camYaw; audio.sfx('sword_swing', { vol: it && it.type === 'sword' ? 1 : 0.5 });
     if (inside || this.phase !== 'play') return;
     const dmg = (it && it.type === 'sword' ? it.dmg : 1) * mul;
     const h = this.enemies.rayHit(cam, cdir, 16);   // the crosshair must be on the target (reach doubled: 5.4 m)
-    if (h && Math.hypot(h.e.x - P.pos.x, h.e.z - P.pos.z) <= h.e.r + 5.4) this.enemies.hurtEnemy(h.e, dmg, P.pos);
+    if (h && Math.hypot(h.e.x - P.pos.x, h.e.z - P.pos.z) <= h.e.r + 5.4) { this.enemies.hurtEnemy(h.e, dmg, P.pos); audio.sfx(it && it.type === 'sword' ? 'sword_hit' : 'hit_flesh', { at: h.e, ref: 30 }); }
   }
   throwPearl() {
     if (this.worlds.inside) { this.say('Impossible de lancer ici.', 1200); return; }
     const P = this.player, o = P.eye(), d = P.lookDir(), s = this.inv.current;
     const mesh = makeModel('ender_pearl'); mesh.scale.setScalar(1.6); mesh.position.copy(o); this.scene.add(mesh);
     this.pearl = { mesh, pos: o.clone().addScaledVector(d, 0.6), vel: d.clone().multiplyScalar(22).add(new THREE.Vector3(0, 2.5, 0)), t: 0 };
-    this.inv.take(this.inv.sel); this.cdAtk = 0.5; this.swing = 1; void s;
+    this.inv.take(this.inv.sel); this.cdAtk = 0.5; this.swing = 1; void s; audio.sfx('pearl_throw');
   }
   _updatePearl(dt) {
     const p = this.pearl; if (!p) return; const col = this.campus.collision;
@@ -234,7 +302,7 @@ export class Game {
     }
     p.t += dt; p.mesh.position.copy(p.pos); if (Math.random() < 0.6) this.enemies.fxPuff(p.pos.x, p.pos.y, p.pos.z, 0x7a3cff, 0.6);
     if (land || p.t > 6) {
-      this.scene.remove(p.mesh); this.pearl = null;
+      this.scene.remove(p.mesh); this.pearl = null; audio.sfx('pearl_teleport');
       const [x, z] = col.resolve(last.x, last.z, 0.4);
       this.enemies.fxPuff(this.player.pos.x, this.player.pos.y + 1, this.player.pos.z, 0x7a3cff, 3);
       this.player.teleport(x, z, this.player.camYaw); this.enemies.fxPuff(x, this.player.pos.y + 1, z, 0x7a3cff, 3);
@@ -263,12 +331,15 @@ export class Game {
   }
   update(dt) {
     const P = this.player, inside = this.worlds.inside;
-    this.hud.setVisible(!this.worlds.mode); this.hud.root.classList.toggle('cine', this.phase === 'end');
+    this.hud.setVisible(!this.worlds.mode); this.hud.root.classList.toggle('cine', this.phase === 'end' || this.phase === 'prologue' || this.phase === 'finale');
+    { const hn = document.getElementById('hint'); if (hn) hn.style.visibility = (this.phase === 'end' || this.phase === 'prologue' || this.phase === 'finale') ? 'hidden' : ''; }
+    if (!this.paused && !this.clockStop && this.phase !== 'lobby' && this.phase !== 'end' && this.phase !== 'finale') this.playTime += dt;
+    this._fxStep(dt); if (this.phase === 'finale') this._finaleUpdate(dt);
     this.enemies.setVisible(!inside);
     if (this.cdAtk > 0) this.cdAtk -= dt; if (this.swing > 0) this.swing = Math.max(0, this.swing - dt * 3.2);
     if (this.mouse[0] && !this.busy && !this.invOpen) this.attack();
     // hunger and regeneration
-    if (this.phase !== 'dead') {
+    if (this.phase === 'play' || this.phase === 'intro' || this.phase === 'trans') {
       this.hungerT += dt; if (this.hungerT >= 30) { this.hungerT = 0; this.hunger = Math.max(0, this.hunger - 1); }
       if (this.hunger >= MAXH && this.health < MAXH) { this.regenT += dt * (this.fx.regeneration > 0 ? 2 : 1); if (this.regenT >= 2.5) { this.regenT = 0; this.heal(1); } } else this.regenT = 0;
     }
@@ -277,7 +348,9 @@ export class Game {
     const invis = this.fx.invisibility > 0;
     if (invis !== this._invis) { this._invis = invis; P.avatar.traverse((o) => { if (o.isMesh) { o.material.transparent = true; o.material.opacity = invis ? 0.18 : 1; o.material.needsUpdate = true; } }); }
     if (this.act) { this.act.t += dt; if (this.act.slot !== this.inv.sel) this.act = null; else if (this.act.t >= this.act.dur) this._finishAct(); }
+    if (!this.act && this._actSnd) { this._actSnd.stop(0.12); this._actSnd = null; }
     P.eating = !!this.act && this.act.type !== 'reload';
+    { const B = this.enemies.boss; audio.music(this.endMusic ? 'end' : this.stageMusic && this.phase !== 'end' ? this.stageMusic : (this.phase === 'lobby' ? 'lobby' : 'main')); }
     this._syncHeld(); this._updatePearl(dt);
     // enemies / stage
     if (!inside && (this.phase === 'play' || this.phase === 'intro')) this.enemies.update(dt, { x: P.pos.x, y: P.pos.y, z: P.pos.z }, { invisible: invis });
@@ -291,8 +364,10 @@ export class Game {
       if (!this._wasDark) { this.sun.intensity = this.base.sun; this.hemi.intensity = this.base.hemi; }
     }
     this.hud.boss(!inside && this.enemies.boss && !this.enemies.boss.dead && this.phase !== 'trans' ? this.enemies.boss : null, this.stage, STAGES, this.enemies.boss ? Math.hypot(this.enemies.boss.x - P.pos.x, this.enemies.boss.z - P.pos.z) : 0);
-    this._ft = (this._ft || 0) + dt; if (this._ft > 0.05) { this._ft = 0; this.hud.stat(this); if (!inside) this.drawMini(); } this.hud.mini.style.display = inside || this.phase === 'end' ? 'none' : 'block';
+    this._ft = (this._ft || 0) + dt; if (this._ft > 0.05) { this._ft = 0; this.hud.stat(this); if (!inside) this.drawMini(); } this.hud.mini.style.display = inside || this.phase === 'end' || this.phase === 'finale' || !this.hasMap ? 'none' : 'block';
+    this._guide(inside); if (this.phase === 'ready' && !inside) this.startStage(0);
     // ending cutscene
     if (this.phase === 'end' && this.medal && this.medal.visible) { this._medalT += dt; const c = this.player.camOverride; this.medal.position.set(c.target.x + (c.pos.x - c.target.x) * 0.2, c.target.y - 0.35 + Math.sin(this._medalT * 2) * 0.03, c.target.z + (c.pos.z - c.target.z) * 0.2); this.medal.rotation.y += dt * 2; }
   }
 }
+installFinale(Game);

@@ -60,11 +60,18 @@ const CSS = `
 #gInv .gSlot img{width:46px;height:46px}
 #gHeld{position:fixed;width:40px;height:40px;pointer-events:none;z-index:60;display:none;opacity:.92}
 #gHeld img{width:40px;height:40px;image-rendering:auto}
+#gMini.gain{animation:gMiniGain 1.4s ease-out}
+@keyframes gMiniGain{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+#gGuide{position:absolute;left:50%;top:18px;transform:translateX(-50%);display:none;align-items:center;gap:14px;padding:10px 24px 10px 16px;border-radius:40px;background:rgba(10,14,18,.82);border:2px solid #22c55e;box-shadow:0 4px 22px rgba(0,0,0,.5),0 0 18px rgba(34,197,94,.35);z-index:44;font-family:system-ui,sans-serif}
+#gGuide .ar{width:34px;height:34px;color:#22c55e;transition:transform .08s linear}
+#gGuide .nm{font-size:13px;font-weight:700;letter-spacing:.1em;color:#9fe9b5;text-transform:uppercase}
+#gGuide .ds{font-size:30px;font-weight:900;color:#fff;line-height:1;text-shadow:0 2px 8px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}
+#gGuide .ds small{font-size:16px;font-weight:700;margin-left:3px;color:#cfe}
 #gDlg{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);width:min(720px,88vw);background:rgba(10,12,16,.9);border:2px solid #ffd25a;border-radius:12px;padding:14px 18px;display:none;pointer-events:auto;z-index:45}
 #gDlg .who{color:#ffd25a;font-weight:800;margin-bottom:6px}
 #gDlg .tx{font-size:17px;line-height:1.4;min-height:48px}
 #gDlg .go{margin-top:8px;font-size:12px;opacity:.7}
-#gHud.cine>*:not(#gDlg){display:none}
+#gHud.cine>*:not(#gDlg):not(#gMsg){display:none}
 #prompt{bottom:200px!important}
 #hint{bottom:4px!important}
 `;
@@ -81,6 +88,7 @@ export function createGameHud(game) {
     <div class="gBarRow"><div class="gBar hp" id="gHp"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.800-8 11-8 11z"/></svg></div><div class="track"><i class="ghost"></i><i class="fill"></i><b class="tx"></b></div></div><div class="gBar hg" id="gHg"><div class="ic">${icon('drumstick')}</div><div class="track"><i class="ghost"></i><i class="fill"></i><b class="tx"></b></div></div></div>
     <div id="gHot"></div></div>
   <div id="gInv"><h3>Inventaire</h3><div class="sub">Glissez les objets pour les déplacer · sur X pour les jeter · R ou Échap pour fermer</div><div class="row" id="gInvRow"></div><div id="gTrash" title="Jeter l'objet">X</div></div>
+  <div id="gGuide"><svg class="ar" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 18-8-4-8 4z"/></svg><div><div class="nm">Tofi9</div><div class="ds"><span id="gGd">0</span><small>m</small></div></div></div>
   <div id="gDlg"><div class="who"></div><div class="tx"></div><div class="go"></div></div>`;
   document.body.appendChild(root);
   const trans = document.createElement('div'); trans.id = 'gTrans'; document.body.appendChild(trans);
@@ -127,6 +135,7 @@ export function createGameHud(game) {
       const ef = $('#gEffects'); if (ef.dataset.h !== fx) { ef.innerHTML = fx; ef.dataset.h = fx; }
     },
     mini: $('#gMini'),
+    guide(on, dist, ang) { const g = $('#gGuide'); g.style.display = on ? 'flex' : 'none'; if (!on) return; $('#gGd').textContent = Math.round(dist); g.querySelector('.ar').style.transform = `rotate(${ang}rad)`; },
     invPanel: $('#gInv'), invEls, held,
     dialog(who, text, go) { const d = $('#gDlg'); if (!who) { d.style.display = 'none'; return; } d.style.display = 'block'; d.querySelector('.who').textContent = who; d.querySelector('.tx').textContent = text; d.querySelector('.go').textContent = go || ''; },
     transition(big, sub, on) { trans.innerHTML = `<div class="big">${big}</div><div class="sub">${sub || ''}</div>`; trans.style.opacity = on ? 1 : 0; },

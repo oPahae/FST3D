@@ -5,7 +5,7 @@ import { CHAIR_LAB_WOOD, CHAIR_LAB_METAL } from './kit.js';
 import { rectWindow, skirting, curtain } from './roomkit.js';
 import { whiteboardTexture, plaqueTexture } from './textures.js';
 import { BoardWriter, createBoardMode, createPcMode } from './d04Activities.js';
-import { createVideoMode } from './d04Video.js';
+import { createScreenMode } from './d04Screen.js';
 
 /**
  * Salle D04 (computer lab), modelled from the user's photos. Plan: x 0..12, z 0 (board wall) .. 11, height 4.
@@ -51,7 +51,7 @@ export function buildD04({ mats, tex }) {
     const ph = new THREE.TextureLoader().load(import.meta.env.BASE_URL + 'textures/d04-screen.jpg'); ph.colorSpace = THREE.SRGBColorSpace; ph.anisotropy = 8;
     const pw = 2.3, pH = pw * 1200 / 1920;
     const pm = it.picture(ph, pw, pH, 6.9, 1.85, 0.095, 0, { emissive: 0.7, rough: 0.2 });
-    it.stations.push({ x: 6.9, z: 1.15, r: 1.0, label: "démarrer l'écran", where: 'écran', start: (m) => createVideoMode(m, it, { mesh: pm, x: 6.9, y: 1.85, z: 0.095, w: pw, h: pH }) });
+    it.stations.push({ x: 6.9, z: 1.15, r: 1.0, label: "démarrer l'écran", where: 'écran', start: (m) => createScreenMode(m, it, { mesh: pm, x: 6.9, y: 1.85, z: 0.095, w: pw, h: pH }) });
     k.span('metalGrey', 6.5, 7.3, 1.02, 1.1, 0.02, 0.16);
     k.span('white', 8.5, 9.4, 0.35, 0.37, 0.02, 0.09);
     k.span('metalDark', 6.87, 6.93, 3.4, H, 1.57, 1.63); k.span('whiteLam', 6.6, 7.2, 3.28, 3.42, 1.4, 1.85);

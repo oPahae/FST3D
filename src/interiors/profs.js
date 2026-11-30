@@ -56,6 +56,30 @@ function createTofiMode(mgr, cam) {
   };
 }
 
+const INTRO = [
+  'Ah, un étudiant en bonne santé ! Le Doyen m\'avait prévenu de ton arrivée.',
+  'Les professeurs sont devenus des zombies... et tu es le seul à pouvoir les arrêter, un par un.',
+  'Prends cette Wooden Sword et ces 5 pommes. Clic gauche pour frapper, clic droit pour manger.',
+  'Rapporte-moi les diamants des monstres : j\'ai de quoi t\'équiper. Bon courage !',
+];
+/** first meeting: Tofi9 talks and gives the Wooden Sword + 5 Apples; the stages start once the player is back outside */
+function createTofiIntro(mgr, cam) {
+  style();
+  const game = mgr.game; let i = 0, ch = 0, timer = null, given = false;
+  const box = document.createElement('div'); box.id = 'tofiDlg';
+  box.style.cssText = 'position:absolute;left:50%;bottom:60px;transform:translateX(-50%);width:min(720px,88vw);background:rgba(10,12,16,.92);border:2px solid #ffd25a;border-radius:12px;padding:14px 18px;z-index:46;color:#f3ece2;font:17px/1.4 system-ui,sans-serif;cursor:pointer';
+  box.innerHTML = '<div style="color:#ffd25a;font-weight:800;margin-bottom:6px">Tofi9</div><div class="tx" style="min-height:48px"></div><div style="margin-top:8px;font-size:12px;opacity:.7">[K] / clic : continuer</div>';
+  document.body.appendChild(box); const tx = box.querySelector('.tx');
+  const type = () => { clearTimeout(timer); ch++; tx.textContent = INTRO[i].slice(0, ch); if (ch < INTRO[i].length) timer = setTimeout(type, 24); };
+  const finish = () => { clearTimeout(timer); box.remove(); mgr.endMode(); if (game) game.say('Wooden Sword + 5 Apples reçus. Sors de la buvette : les stages commencent !', 4200); };
+  const next = () => {
+    if (ch < INTRO[i].length) { clearTimeout(timer); ch = INTRO[i].length; tx.textContent = INTRO[i]; return; }
+    i++; if (i >= INTRO.length) { finish(); return; } ch = 0; if (i === 2 && !given) { given = true; if (game) game.giveKit(); } type();
+  };
+  box.addEventListener('click', next); type();
+  return { cam, update() {}, onKey(e) { if (e.type !== 'keydown') return true; e.preventDefault(); const k = e.key.toLowerCase(); if (k === 'escape') { if (!given) { given = true; if (game) game.giveKit(); } finish(); } else if (!e.repeat && (k === 'k' || k === 'enter' || k === ' ')) next(); return true; } };
+}
+
 /** Buvette des profs: small staff cafeteria with the shop of Tofi9. Plan x 0..10, z 0 (back wall) .. 8 (entrance wall, south). */
 export function buildProfs({ mats, tex }, mgr) {
   const W = 10, D = 8, H = 3.2;
@@ -83,9 +107,9 @@ export function buildProfs({ mats, tex }, mgr) {
   }
   it.solid(2.4, 0, 7.6, 2.45, 'counter');
   // Tofi9
-  const p = makePerson({ seated: false, top: 0x7a2f8f, bottom: 0x2a2f3a, skin: 0xc08a60, hair: 0x15100c }); p.position.set(5, 0, 1.05); it.group.add(p);
+  const p = makePerson({ seated: false, top: 0x7a2f8f, bottom: 0x2a2f3a, skin: 0xc08a60, hair: 0x15100c }); p.position.set(6.3, 0, 3.4); it.group.add(p);   // on the shop floor, in front of the counter (not behind the till)
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const g = cv.getContext('2d'); g.fillStyle = 'rgba(14,18,24,.85)'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#ffd25a'; g.font = 'bold 40px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Tofi9', 128, 34);
-  const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.225), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); tag.position.set(5, 2.1, 1.05); it.group.add(tag);
+  const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.225), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); tag.position.set(6.3, 2.1, 3.4); it.group.add(tag);
   it.updaters.push(() => { const c = mgr.camera; tag.quaternion.copy(c.quaternion); });
   // lights
   for (const x of [2.5, 7.5]) for (const z of [2.5, 5.5]) { k.cyl('lamp', x, H - 0.012, z, 0.14, 0.025, 16); it.light(0xfff1dc, 7, x, H - 0.5, z, 10, 2); }
@@ -94,6 +118,7 @@ export function buildProfs({ mats, tex }, mgr) {
   k.span('doorGreen', 4.4, 5.6, 0, 2.3, D - 0.05, D); 
   it.addExit(5, D, 0, -1, 0, { standOff: 1.2, doorH: 2.4, markerScale: 0.7, markerY: 2.6, label: 'Sortir' });
   it.spawns.push({ x: 5, z: D - 2.2, yaw: 0 });
-  it.stations.push({ x: 5, z: 3.3, r: 1.7, label: 'acheter', where: 'Tofi9 · boutique', start: (m) => createTofiMode(m, { pos: new THREE.Vector3(5.0, 1.65, 3.7), target: new THREE.Vector3(5.0, 1.45, 1.0), fov: 50 }) });
+  const tofiCam = { pos: new THREE.Vector3(6.3, 1.65, 5.9), target: new THREE.Vector3(6.3, 1.5, 3.4), fov: 50 };
+  it.stations.push({ x: 6.3, z: 4.3, r: 1.8, label: 'parler', where: 'Tofi9', start: (m) => (m.game && m.game.phase === 'find' ? createTofiIntro(m, tofiCam) : createTofiMode(m, tofiCam)) });
   return it.finalize();
 }

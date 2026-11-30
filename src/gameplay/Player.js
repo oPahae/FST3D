@@ -154,6 +154,9 @@ export class Player {
     this.rb = (this.rb || 0) + ((running ? 1 : 0) - (this.rb || 0)) * Math.min(1, dt * 6);
     this.air = (this.air || 0) + ((this.grounded ? 0 : 1) - (this.air || 0)) * Math.min(1, dt * 12);
     this.phase += dt * (moving ? this.speed * 1.3 : 0);
+    if (this.onStep) {   // footsteps: one per stride while on the ground
+      if (moving && this.grounded) { this._sd = (this._sd || 0) + this.speed * dt; const stride = running ? 2.3 : 1.65; if (this._sd >= stride) { this._sd = 0; this.onStep(running); } } else if (!moving) this._sd = (this._sd || 0) * 0.5 + 0.8;
+    }
     this.idle = (this.idle || 0) + dt;
     const p = this.phase, mv = this.mv * (1 - this.air), rb = this.rb, A = 0.55 + 0.4 * rb;
     const leg = (L, ph, sgn) => {

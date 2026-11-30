@@ -1,0 +1,95 @@
+import { icon } from './icons.js';
+
+const BASE = (import.meta.env && import.meta.env.BASE_URL) || '/';
+/** Names shown in the credits: edit here. */
+export const CREDITS = {
+  title: 'FST Zombie Virus',
+  author: 'LAMRISSI Bahaa-eddine',
+  sections: [
+    ['Conception & développement', ['LAMRISSI Bahaa-eddine']],
+    ['Le monde', ['Faculté des Sciences et Techniques de Settat', 'Modélisation 3D du campus et des intérieurs']],
+    ['Les professeurs', ['Tal7a', 'Polfan', 'Po3iyad', 'Shipani', '3apod', '9ash9ashi', 'L7arti', 'Pnmkhlof', 'Nasserdine']],
+    ['Les personnages', ['Tofi9 — le seul professeur épargné', 'Le Doyen — Abdelmajid FARCHI', 'Toi — le héros de la FST']],
+    ['Technologies', ['Three.js r170 — rendu 3D WebGL', 'Vite 5 — build et serveur de développement', 'JavaScript (modules ES)', 'Web Audio API — effets sonores', 'HTMLAudioElement — musiques en boucle', 'Canvas 2D — minimap et icônes des objets', 'SVG — icônes de l\'interface', 'HTML / CSS — menus, HUD et écrans', 'Playwright — tests automatisés']],
+    ['Remerciements', ['À toute la FST', 'Et à toi, merci d\'avoir joué']],
+  ],
+};
+
+const CSS = `
+#gEnd{position:fixed;inset:0;z-index:150;display:flex;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#07050f;opacity:0;transition:opacity 1.2s}
+#gEnd.on{opacity:1}
+#gEnd .bg{position:absolute;inset:0;background:var(--img) center/cover,#0b0818;filter:blur(7px) brightness(.38) saturate(1.15);transform:scale(1.06)}
+#gEnd .shade{position:absolute;inset:0;background:radial-gradient(ellipse at 30% 50%,rgba(60,30,100,.25),rgba(5,3,14,.78))}
+#gEnd .left{position:relative;flex:1.1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:28px 36px;text-align:center;gap:18px;min-width:0}
+#gEnd h1{margin:0;font-weight:900;font-size:clamp(46px,8vw,104px);letter-spacing:.06em;line-height:1;background:linear-gradient(180deg,#fff 8%,#ffe08a 48%,#ff9d1a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(90,30,0,.55)) drop-shadow(0 8px 26px rgba(150,70,255,.45))}
+#gEnd .sub{font-size:clamp(13px,1.6vw,18px);color:#e6dcf5;letter-spacing:.04em}
+#gEnd .rank{display:flex;flex-direction:column;align-items:center;gap:6px}
+#gEnd .stars{display:flex;gap:6px}
+#gEnd .stars svg{width:clamp(30px,4vw,46px);height:clamp(30px,4vw,46px);opacity:0;transform:scale(.3) rotate(-30deg);animation:endStar .5s forwards}
+#gEnd .stars svg.off{filter:grayscale(1) brightness(.5)}
+@keyframes endStar{to{opacity:1;transform:none}}
+#gEnd .rname{font-weight:800;font-size:clamp(16px,2vw,22px);color:#ffd25a;letter-spacing:.08em;text-transform:uppercase}
+#gEnd .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(520px,100%)}
+#gEnd .st{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:rgba(22,14,44,.66);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);text-align:left;opacity:0;transform:translateY(12px);animation:endUp .6s forwards}
+#gEnd .st .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:rgba(255,210,90,.14);color:#ffd25a;flex:none;font-size:20px}
+#gEnd .st b{display:block;font-size:clamp(18px,2.2vw,24px);font-variant-numeric:tabular-nums;line-height:1.1}
+#gEnd .st span{font-size:12px;color:#c9bde0;letter-spacing:.04em}
+@keyframes endUp{to{opacity:1;transform:none}}
+#gEnd .btns{display:flex;gap:12px;margin-top:4px}
+#gEnd button{padding:13px 26px;border-radius:12px;border:0;font:inherit;font-size:16px;font-weight:800;letter-spacing:.04em;cursor:pointer;background:linear-gradient(180deg,#ffd75e,#ff9f0f);color:#2a1800;box-shadow:0 8px 26px rgba(255,160,20,.4);transition:transform .15s}
+#gEnd button:hover{transform:translateY(-2px) scale(1.03)}
+#gEnd .right{position:relative;flex:.9;overflow:hidden;min-width:0;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%)}
+#gEnd .roll{position:absolute;left:0;right:0;top:100%;text-align:center;padding:0 24px;animation:endRoll 60s linear 1.2s forwards}
+@keyframes endRoll{to{transform:translateY(calc(-100% - 100vh))}}
+#gEnd .roll h2{margin:60px 0 14px;font-size:13px;letter-spacing:.4em;text-transform:uppercase;color:#ffd25a;font-weight:800}
+#gEnd .roll p{margin:7px 0;font-size:clamp(15px,1.8vw,21px);color:#f3ecff}
+#gEnd .roll .big{font-size:clamp(34px,5vw,58px);font-weight:900;margin-top:10vh;background:linear-gradient(180deg,#fff,#ffd25a);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (max-width:820px){#gEnd{flex-direction:column;overflow:auto}#gEnd .right{min-height:46vh;flex:none}#gEnd .left{flex:none}}`;
+
+const STAR = (on) => `<svg viewBox="0 0 24 24" class="${on ? '' : 'off'}"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="#ffc928" stroke="#a86a00" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+
+export function formatTime(s) {
+  s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60, p = (n) => String(n).padStart(2, '0');
+  return h ? `${h} h ${p(m)} min ${p(r)} s` : `${m} min ${p(r)} s`;
+}
+
+/** Rating out of 5 stars from the time taken and the number of deaths. */
+export function rate(timeS, deaths) {
+  const min = timeS / 60;
+  const pt = min <= 40 ? 0 : min <= 70 ? 1 : min <= 110 ? 2 : 3;
+  const pd = deaths === 0 ? 0 : deaths <= 2 ? 1 : deaths <= 5 ? 2 : deaths <= 9 ? 3 : 4;
+  const stars = Math.max(1, 5 - Math.min(4, pt + pd));
+  return { stars, name: ['', 'Rescapé', 'Survivant', 'Brave étudiant', 'Héros de la FST', 'Légende de la FST'][stars] };
+}
+
+/** "The End": rating, statistics and rolling credits. */
+export function showEnd({ time, deaths, monsters, bosses, diamonds, onReplay }) {
+  if (!document.getElementById('gEndCss')) { const st = document.createElement('style'); st.id = 'gEndCss'; st.textContent = CSS; document.head.appendChild(st); }
+  const r = rate(time, deaths);
+  const el = document.createElement('div'); el.id = 'gEnd';
+  el.style.setProperty('--img', `url("${BASE}home.png")`);
+  const stat = (ic, v, l, i) => `<div class="st" style="animation-delay:${0.9 + i * 0.12}s"><div class="ic">${ic}</div><div><b>${v}</b><span>${l}</span></div></div>`;
+  el.innerHTML = `<div class="bg"></div><div class="shade"></div>
+    <div class="left">
+      <h1>THE END</h1><div class="sub">La FST est sauvée. Merci d'avoir joué !</div>
+      <div class="rank"><div class="stars">${[1, 2, 3, 4, 5].map((i) => STAR(i <= r.stars).replace('<svg', `<svg style="animation-delay:${0.5 + i * 0.18}s"`)).join('')}</div><div class="rname">${r.name}</div></div>
+      <div class="grid">
+        ${stat(icon('play', '1em'), formatTime(time), 'Temps pour finir le jeu', 0)}
+        ${stat(icon('skull', '1.1em'), deaths, deaths > 1 ? 'Morts' : 'Mort', 1)}
+        ${stat(icon('users', '1.1em'), `${bosses}/9`, 'Professeurs libérés', 2)}
+        ${stat(icon('ball', '1.1em'), monsters, 'Monstres vaincus', 3)}
+        ${stat(icon('gem', '1.1em'), diamonds, 'Diamants gagnés', 4)}
+        ${stat(icon('medal', '1.1em'), `${r.stars}/5`, 'Note', 5)}
+      </div>
+      <div class="btns"><button id="gEndAgain">Rejouer</button></div>
+    </div>
+    <div class="right"><div class="roll">
+      <div class="big">${CREDITS.title}</div>
+      ${CREDITS.sections.map(([h, l]) => `<h2>${h}</h2>${l.map((x) => `<p>${x}</p>`).join('')}`).join('')}
+      <div class="big" style="margin-bottom:30vh">Fin</div>
+    </div></div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('on'));
+  el.querySelector('#gEndAgain').onclick = onReplay || (() => location.reload());
+  return el;
+}
