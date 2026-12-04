@@ -1,18 +1,19 @@
 import * as THREE from 'three';
 import { makeHumanoid } from './mobs.js';
 import { audio } from './audio.js';
+import { bossName } from '../data/people.js';
 
 /** Bosses, in the order of the stages. hp from the brief; scale grows with the level (Nasserdine ~ 5x the player). */
 export const BOSSES = [
-  { name: 'Tal7a',      hp: 20,  scale: 1.3, skin: 0xc9a07a, shirt: 0x6b7a3a, pants: 0x3a3a2a, speed: 3.2, ab: [{ t: 'melee', dmg: 1, cd: 1.2 }] },
-  { name: 'Polfan',     hp: 30,  scale: 1.5, skin: 0x9bd36f, shirt: 0x6a3d9a, pants: 0x2a2440, speed: 3.0, weapon: 'potion', range: 13, ab: [{ t: 'poison', dmg: 4, cd: 2.6 }] },
-  { name: 'Po3iyad',    hp: 60,  scale: 1.8, skin: 0xb98a6a, shirt: 0x8a2a2a, pants: 0x2d2d33, speed: 3.0, weapon: 'hammer', ab: [{ t: 'hammer', dmg: 9, cd: 5 }] },
-  { name: 'Shipani',    hp: 100,  scale: 2.1, skin: 0xd8c9a8, shirt: 0x2b5fb8, pants: 0x1c2a4a, speed: 3.2, range: 12, ab: [{ t: 'lightning', dmg: 3, cd: 2.4 }, { t: 'melee', dmg: 2, cd: 1.4 }] },
-  { name: '3apod',      hp: 150,  scale: 2.4, skin: 0x8a6a52, shirt: 0x1d1d22, pants: 0x2a2a30, speed: 3.0, weapon: 'gun', range: 14, ab: [{ t: 'gun', dmg: 2, cd: 1.0 }, { t: 'summon', n: 2, hp: 10, dmg: 1, every: 30 }] },
-  { name: '9ash9ashi',  hp: 250,  scale: 2.8, skin: 0xe0a070, shirt: 0xc2410c, pants: 0x4a1d10, speed: 3.4, range: 13, ab: [{ t: 'fireball', dmg: 3, cd: 2.4 }, { t: 'teleport', cd: 8 }, { t: 'summon', n: 4, hp: 10, dmg: 1, every: 30 }] },
-  { name: 'L7arti',     hp: 300,  scale: 3.3, skin: 0x7a9a6a, shirt: 0x2f4a3a, pants: 0x22302a, speed: 3.3, weapon: 'sword', ab: [{ t: 'melee', dmg: 5, cd: 1.1 }, { t: 'summon', n: 5, hp: 10, dmg: 3, every: 30 }] },
-  { name: 'Pnmkhlof',   hp: 400, scale: 3.9, skin: 0xd9a0c0, shirt: 0xa21caf, pants: 0x3b0f4a, speed: 3.0, range: 14, ab: [{ t: 'energy', dmg: 4, cd: 2.8 }, { t: 'summon', n: 5, hp: 20, dmg: 5, every: 30, hammer: true }, { t: 'regen' }] },
-  { name: 'Nasserdine', hp: 500, scale: 4.8, skin: 0x5a4a6a, shirt: 0x0b0b12, pants: 0x14141c, speed: 3.4, weapon: 'sword', range: 12,
+  { id: 'Tal7a', name: bossName('Tal7a'),      hp: 20,  scale: 1.3, skin: 0xc9a07a, shirt: 0x6b7a3a, pants: 0x3a3a2a, speed: 3.2, ab: [{ t: 'melee', dmg: 1, cd: 1.2 }] },
+  { id: 'Polfan', name: bossName('Polfan'),     hp: 30,  scale: 1.5, skin: 0x9bd36f, shirt: 0x6a3d9a, pants: 0x2a2440, speed: 3.0, weapon: 'potion', range: 13, ab: [{ t: 'poison', dmg: 4, cd: 2.6 }] },
+  { id: 'Po3iyad', name: bossName('Po3iyad'),    hp: 60,  scale: 1.8, skin: 0xb98a6a, shirt: 0x8a2a2a, pants: 0x2d2d33, speed: 3.0, weapon: 'hammer', ab: [{ t: 'hammer', dmg: 9, cd: 5 }] },
+  { id: 'Shipani', name: bossName('Shipani'),    hp: 100,  scale: 2.1, skin: 0xd8c9a8, shirt: 0x2b5fb8, pants: 0x1c2a4a, speed: 3.2, range: 12, ab: [{ t: 'lightning', dmg: 3, cd: 2.4 }, { t: 'melee', dmg: 2, cd: 1.4 }] },
+  { id: '3apod', name: bossName('3apod'),      hp: 150,  scale: 2.4, skin: 0x8a6a52, shirt: 0x1d1d22, pants: 0x2a2a30, speed: 3.0, weapon: 'gun', range: 14, ab: [{ t: 'gun', dmg: 2, cd: 1.0 }, { t: 'summon', n: 2, hp: 10, dmg: 1, every: 30 }] },
+  { id: '9ash9ashi', name: bossName('9ash9ashi'),  hp: 250,  scale: 2.8, skin: 0xe0a070, shirt: 0xc2410c, pants: 0x4a1d10, speed: 3.4, range: 13, ab: [{ t: 'fireball', dmg: 3, cd: 2.4 }, { t: 'teleport', cd: 8 }, { t: 'summon', n: 4, hp: 10, dmg: 1, every: 30 }] },
+  { id: 'L7arti', name: bossName('L7arti'),     hp: 300,  scale: 3.3, skin: 0x7a9a6a, shirt: 0x2f4a3a, pants: 0x22302a, speed: 3.3, weapon: 'sword', ab: [{ t: 'melee', dmg: 5, cd: 1.1 }, { t: 'summon', n: 5, hp: 10, dmg: 3, every: 30 }] },
+  { id: 'Pnmkhlof', name: bossName('Pnmkhlof'),   hp: 400, scale: 3.9, skin: 0xd9a0c0, shirt: 0xa21caf, pants: 0x3b0f4a, speed: 3.0, range: 14, ab: [{ t: 'energy', dmg: 4, cd: 2.8 }, { t: 'summon', n: 5, hp: 20, dmg: 5, every: 30, hammer: true }, { t: 'regen' }] },
+  { id: 'Nasserdine', name: bossName('Nasserdine'), hp: 500, scale: 4.8, skin: 0x5a4a6a, shirt: 0x0b0b12, pants: 0x14141c, speed: 3.4, weapon: 'sword', range: 12,
     ab: [{ t: 'hammer', dmg: 9, cd: 6 }, { t: 'melee', dmg: 5, cd: 1.2 }, { t: 'poison', dmg: 4, cd: 3.5 }, { t: 'lightning', dmg: 3, cd: 3 }, { t: 'gun', dmg: 2, cd: 1.4 }, { t: 'fireball', dmg: 3, cd: 3.2 }, { t: 'energy', dmg: 4, cd: 3.6 },
          { t: 'teleport', cd: 10 }, { t: 'summon', n: 5, hp: 20, dmg: 5, every: 30, hammer: true }, { t: 'regen' }, { t: 'darkness', cd: 32, dur: 12 }] },
 ];
@@ -86,7 +87,7 @@ export class Enemies {
 
   // ---- spawning -------------------------------------------------------------------------------------------------------------
   _make(def, o) {
-    const h = makeHumanoid({ skin: def.skin, shirt: def.shirt, pants: def.pants, scale: def.scale, weapon: def.weapon, glow: o.boss ? 0xffd040 : 0xff3030, look: def.name || def.look });
+    const h = makeHumanoid({ skin: def.skin, shirt: def.shirt, pants: def.pants, scale: def.scale, weapon: def.weapon, glow: o.boss ? 0xffd040 : 0xff3030, look: def.id || def.look });
     h.root.position.set(o.x, this.c.groundHeight(o.x, o.z), o.z); this.group.add(h.root);
     const e = { h, boss: !!o.boss, def, name: def.name || 'Monster', hp: def.hp, max: def.hp, x: o.x, z: o.z, y: h.root.position.y, scale: def.scale, r: Math.min(0.28 * def.scale + 0.15, 1.3), speed: def.speed, dmg: o.dmg || 1,
       cd: {}, gcd: 1.5, aggro: false, phase: Math.random() * 6, atk: 0, flash: 0, lastHit: -99, summonT: 4, wander: null, face: 0, windup: null, dead: false, slow: 0, abs: def.ab || [] };
@@ -164,7 +165,7 @@ export class Enemies {
     if (e.hp <= 0) this.kill(e);
   }
   kill(e) {
-    e.dead = true; audio.sfx(e.boss ? 'boss_die' : 'mob_die', { at: e, ref: e.boss ? 60 : 14, rate: e.boss ? Math.max(0.7, 1.2 - 0.1 * e.scale) : 1, vol: e.boss ? 1.2 : 1 }); if (!(e.boss && e.name === 'Nasserdine')) { this.group.remove(e.h.root); this.fxPuff(e.x, e.y + e.h.h / 2, e.z, e.boss ? 0xffd040 : 0xff5050, e.boss ? 4 : 1.6); }   // the last boss stays for the death cutscene
+    e.dead = true; audio.sfx(e.boss ? 'boss_die' : 'mob_die', { at: e, ref: e.boss ? 60 : 14, rate: e.boss ? Math.max(0.7, 1.2 - 0.1 * e.scale) : 1, vol: e.boss ? 1.2 : 1 }); if (!(e.boss && e.def.id === 'Nasserdine')) { this.group.remove(e.h.root); this.fxPuff(e.x, e.y + e.h.h / 2, e.z, e.boss ? 0xffd040 : 0xff5050, e.boss ? 4 : 1.6); }   // the last boss stays for the death cutscene
     this.list = this.list.filter((q) => q !== e);
     this.game.onKill(e);
   }

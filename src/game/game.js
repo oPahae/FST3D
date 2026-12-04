@@ -8,6 +8,7 @@ import { audio } from './audio.js';
 import { icon } from '../ui/icons.js';
 import { installFinale } from './finale.js';
 import { showEnd } from '../ui/endScreen.js';
+import { bossName, TOFI, DEAN_LABEL } from '../data/people.js';
 
 const MAXH = 10, STAGES = BOSSES.length;
 
@@ -133,12 +134,12 @@ export class Game {
     if (this.phase === 'lobby') return 'lobby';
     if (this.endMusic) return 'end';
     if (this.phase === 'trans' && this._transAt && performance.now() - this._transAt > 1000) return '';   // 1 s of silence before the next stage screen, whose theme then starts at once
-    if (this.stageOn && ['intro', 'play', 'trans', 'dead'].includes(this.phase) && BOSSES[this.stage]) return BOSSES[this.stage].name;
+    if (this.stageOn && ['intro', 'play', 'trans', 'dead'].includes(this.phase) && BOSSES[this.stage]) return BOSSES[this.stage].id;
     return 'main';
   }
   say(t, ms) { this.hud.msg(t, ms); }
   shakeCam(v) { this.player.shake = Math.max(this.player.shake, v); }
-  darken(sec) { this.darkT = sec; audio.sfx('darkness'); this.say('Nasserdine fait l\'obscurité !', 2500); }
+  darken(sec) { this.darkT = sec; audio.sfx('darkness'); this.say(`${bossName('Nasserdine')} fait l'obscurité !`, 2500); }
   heal(n) { this.health = Math.min(MAXH, this.health + n); }
   hurt(n, src) {
     if (this.player.dead || this.phase !== 'play' || this.fx.untouchable > 0 || this.worlds.inside) return;
@@ -157,7 +158,7 @@ export class Game {
   onKill(e) {
     if (!e.boss) { this.diamonds += 1; this.earned += 1; this.kills++; audio.sfx('pickup'); return; }
     const gain = Math.round(e.max / 4); this.diamonds += gain; this.earned += gain;
-    if (e.name === 'Nasserdine') { this.victory(e); return; }   // last boss: death cutscene, cured professors, then the Dean
+    if (e.def.id === 'Nasserdine') { this.victory(e); return; }   // last boss: death cutscene, cured professors, then the Dean
     audio.sfx('stage_clear', { vol: 0.9 }); this.enemies.clearMinions(); this.phase = 'trans'; this.darkT = 0; this._transAt = performance.now();
     this.say(`${e.name} vaincu ! +${gain} diamants`, 3000);
     this.hud.transition(`Stage ${this.stage + 1} terminé !`, `${e.name} vaincu · +${gain} diamants`, true);
@@ -184,13 +185,13 @@ export class Game {
     const oy = doyen.position.y;
     P.camOverride = { pos: new THREE.Vector3(ex - 3.4, oy + 1.65, ez + 0.5), target: new THREE.Vector3(ex, oy + 1.55, ez), fov: 45 };
     P.avatar.visible = false; document.getElementById('gDlg').onclick = () => this.endNext && this.endNext();
-    const WHO = 'Le Doyen — Abdelmajid FARCHI';
+    const WHO = DEAN_LABEL;
     const lines = [
       'Étudiant ! Dieu merci, tu es là. Je suis le Doyen de la FST de Settat.',
       'Un terrible virus zombie s\'est répandu : nos professeurs sont infectés. Ils ont perdu la raison et attaquent tout ce qui bouge.',
       'Tu es notre dernier espoir. Il faut sauver la FST !',
       'Prends cette minimap. Elle te montre les environs, et les monstres apparaissent en rouge.',
-      'Cherche d\'abord le professeur Tofi9, le seul à ne pas être infecté. Il est indiqué en vert sur la minimap.',
+      `Cherche d'abord le professeur ${TOFI.name}, le seul à ne pas être infecté. Il est indiqué en vert sur la minimap.`,
       'La distance qui te sépare de lui s\'affiche en haut de l\'écran. Il t\'attend à la Buvette des profs.',
       'Bon courage, et reviens-nous vivant !',
     ];
@@ -225,7 +226,7 @@ export class Game {
   }
   _endPrologue() {
     const P = this.player; this.hud.dialog(null); this.phase = 'find'; P.camOverride = null; P.avatar.visible = true; P._camInit = false; this.endNext = null; this._lineId = null;
-    this.say('Trouve Tofi9 à la Buvette des profs (point vert)', 4000);
+    this.say(`Trouve ${TOFI.name} à la Buvette des profs (point vert)`, 4000);
   }
   /** top-of-screen guide towards Tofi9 while looking for him */
   _guide(inside) {
@@ -237,16 +238,35 @@ export class Game {
   /** called by Tofi9 once he has given the kit */
   giveKit() { this.inv.add('wooden_sword'); this.inv.add('apple', 5); this.hud.showName(this.inv); this.phase = 'ready'; this.hud.guide(false); }
   startStage(i) {
-    this.stage = i; this.stageOn = true; this.enemies.clearAll(); this.phase = 'intro'; this.stageMusic = BOSSES[i].name;   // the boss theme also plays on the two transition screens
+    this.stage = i; this.stageOn = true; this.enemies.clearAll(); this.phase = 'intro'; this.stageMusic = BOSSES[i].id;   // the boss theme also plays on the two transition screens
     const P = this.player.pos, [x, z] = this.enemies.randomSpot(P.x, P.z, 70, 220); this.enemies.spawnBoss(i, x, z);
     this.hud.transition(`Stage ${i + 1}/${STAGES}`, `Trouvez et battez ${BOSSES[i].name}`, true);
     setTimeout(() => { this.hud.transition('', '', false); if (this.phase === 'intro') this.phase = 'play'; }, 2600);
   }
+  /** Where the Dean appears in front of the player: tries the view direction first, then other directions / distances, and keeps the first
+   *  spot where the Dean fits, the ground is level, the camera has room and no wall hides him. Returns the unit direction (dx, dz) and the distance. */
+  _deanSpot(P) {
+    const C = this.campus.collision, base = P.camYaw, g0 = C.groundHeight(P.pos.x, P.pos.z);
+    const offs = [0]; for (let k = 1; k <= 12; k++) offs.push(k * 0.26, -k * 0.26);   // 0, ±15°, ±30° … 180°
+    let best = null;
+    for (const dist of [4, 3.2, 5, 2.6, 6.5]) for (const off of offs) {
+      const a = base + off, dx = -Math.sin(a), dz = -Math.cos(a), x = P.pos.x + dx * dist, z = P.pos.z + dz * dist, cx = x - dx * 3.2, cz = z - dz * 3.2;
+      let bad = 0;
+      if (C.blocked(x, z, 1.0)) bad += 10;
+      for (const [ox, oz] of [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]]) if (C.blocked(x + ox, z + oz, 0.3)) bad++;
+      if (Math.abs(C.groundHeight(x, z) - g0) > 0.4) bad += 5;
+      if (C.blocked(cx, cz, 0.5)) bad += 10;
+      for (let t = 0; t <= 1.001; t += 0.1) { const sx = cx + (x - cx) * t, sz = cz + (z - cz) * t; if (C.blocked(sx, sz, 0.3)) { bad += 3; break; } }
+      if (!best || bad < best.bad) best = { dx, dz, dist, bad };
+      if (bad === 0) return best;
+    }
+    return best;
+  }
   ending() {
     this.phase = 'end'; this.stageMusic = null; this.enemies.clearAll(); if (document.exitPointerLock) document.exitPointerLock(); document.getElementById('gDlg').onclick = () => this.endNext && this.endNext();
-    const P = this.player, dx = -Math.sin(P.camYaw), dz = -Math.cos(P.camYaw);
+    const P = this.player, { dx, dz, dist } = this._deanSpot(P);   // clear spot in the open: never inside / behind a building
     const doyen = makePerson({ top: 0x15151c, bottom: 0x15151c, skin: 0xd9b08c, hair: 0xd8d8d8, seated: false, shoes: 0x111111 });
-    doyen.scale.setScalar(1.05); const dxp = P.pos.x + dx * 4, dzp = P.pos.z + dz * 4; doyen.position.set(dxp, this.campus.collision.groundHeight(dxp, dzp), dzp); doyen.rotation.y = Math.atan2(-dx, -dz);
+    doyen.scale.setScalar(1.05); const dxp = P.pos.x + dx * dist, dzp = P.pos.z + dz * dist; doyen.position.set(dxp, this.campus.collision.groundHeight(dxp, dzp), dzp); doyen.rotation.y = Math.atan2(-dx, -dz);
     this.scene.add(doyen); this.doyen = doyen;
     const medal = new THREE.Group(); const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.035, 36).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xffc928, metalness: 0.9, roughness: 0.25, emissive: 0x6a4a00, emissiveIntensity: 0.4 }));
     const rib = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.3, 0.012), new THREE.MeshStandardMaterial({ color: 0xc0262d })); rib.position.y = 0.28; medal.add(disc, rib); medal.visible = false; this.scene.add(medal); this.medal = medal;
@@ -255,8 +275,8 @@ export class Game {
     const lines = ['Félicitations, courageux étudiant ! Tu as vaincu tous les monstres qui menaçaient la FST.',
       'Au nom de toute la faculté, je te remercie du fond du cœur.', 'Pour ton courage, je te remets cette médaille d\'or.'];
     let i = 0, ch = 0; const dlg = this.hud.dialog;
-    const type = () => { if (this.phase !== 'end') return; ch++; dlg('Le Doyen — Abdelmajid FARCHI', lines[i].slice(0, ch), '[K] / clic : continuer'); if (ch < lines[i].length) setTimeout(type, 28); };
-    const next = () => { if (this.step === 'fin') return; if (ch < lines[i].length) { ch = lines[i].length; dlg('Le Doyen — Abdelmajid FARCHI', lines[i], '[K] / clic : continuer'); return; }
+    const type = () => { if (this.phase !== 'end') return; ch++; dlg(DEAN_LABEL, lines[i].slice(0, ch), '[K] / clic : continuer'); if (ch < lines[i].length) setTimeout(type, 28); };
+    const next = () => { if (this.step === 'fin') return; if (ch < lines[i].length) { ch = lines[i].length; dlg(DEAN_LABEL, lines[i], '[K] / clic : continuer'); return; }
       i++; if (i >= lines.length) { this.finale(); return; } ch = 0; if (i === 2) medal.visible = true; type(); };
     this.endNext = next; type();
     this._medalT = 0;

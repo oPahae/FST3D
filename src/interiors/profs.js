@@ -4,6 +4,7 @@ import { makePerson } from './kit.js';
 import { rectWindow, skirting, exitSign } from './roomkit.js';
 import { ITEMS, iconURL } from '../game/items.js';
 import { icon } from '../ui/icons.js';
+import { TOFI } from '../data/people.js';
 
 /** Items sold by Tofi9, in diamonds. */
 export const CATALOG = [
@@ -32,7 +33,7 @@ function createTofiMode(mgr, cam) {
   const game = mgr.game, panel = document.createElement('div'); panel.id = 'tofi'; document.body.appendChild(panel);
   let sel = 0, said = '« Bienvenue ! Que veux-tu acheter ? »';
   const render = () => {
-    panel.innerHTML = `<h3>Boutique <span class="dia">${icon('gem')} ${game ? game.diamonds : 0}</span></h3><div class="who">Vendeur : <b>Tofi9</b></div><div class="say">${said}</div>
+    panel.innerHTML = `<h3>Boutique <span class="dia">${icon('gem')} ${game ? game.diamonds : 0}</span></h3><div class="who">Vendeur : <b>${TOFI.name}</b></div><div class="say">${said}</div>
       ${CATALOG.map(([id, pr, d], i) => `<div class="p ${i === sel ? 'sel' : ''}" data-i="${i}"><img src="${iconURL(id)}"><span class="nm">${ITEMS[id].name}<small>${d}</small></span><span class="pr">${pr} ${icon('gem')}</span></div>`).join('')}
       <button class="btn" data-q="1">Échap : partir</button><div class="who" style="margin-top:6px">↑ ↓ choisir · <b>K</b> / clic : acheter</div>`;
   };
@@ -68,7 +69,7 @@ function createTofiIntro(mgr, cam) {
   const game = mgr.game; let i = 0, ch = 0, timer = null, given = false;
   const box = document.createElement('div'); box.id = 'tofiDlg';
   box.style.cssText = 'position:absolute;left:50%;bottom:60px;transform:translateX(-50%);width:min(720px,88vw);background:rgba(10,12,16,.92);border:2px solid #ffd25a;border-radius:12px;padding:14px 18px;z-index:46;color:#f3ece2;font:17px/1.4 system-ui,sans-serif;cursor:pointer';
-  box.innerHTML = '<div style="color:#ffd25a;font-weight:800;margin-bottom:6px">Tofi9</div><div class="tx" style="min-height:48px"></div><div style="margin-top:8px;font-size:12px;opacity:.7">[K] / clic : continuer</div>';
+  box.innerHTML = `<div style="color:#ffd25a;font-weight:800;margin-bottom:6px">${TOFI.name}</div><div class="tx" style="min-height:48px"></div><div style="margin-top:8px;font-size:12px;opacity:.7">[K] / clic : continuer</div>`;
   document.body.appendChild(box); const tx = box.querySelector('.tx');
   const type = () => { clearTimeout(timer); ch++; tx.textContent = INTRO[i].slice(0, ch); if (ch < INTRO[i].length) timer = setTimeout(type, 24); };
   const finish = () => { clearTimeout(timer); box.remove(); mgr.endMode(); if (game) game.say('Wooden Sword + 5 Apples reçus. Sors de la buvette : les stages commencent !', 4200); };
@@ -108,7 +109,7 @@ export function buildProfs({ mats, tex }, mgr) {
   it.solid(2.4, 0, 7.6, 2.45, 'counter');
   // Tofi9
   const p = makePerson({ seated: false, top: 0x7a2f8f, bottom: 0x2a2f3a, skin: 0xc08a60, hair: null, beard: 0x1a120c }); p.position.set(6.3, 0, 3.4); it.group.add(p);   // on the shop floor, in front of the counter (not behind the till)
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const g = cv.getContext('2d'); g.fillStyle = 'rgba(14,18,24,.85)'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#ffd25a'; g.font = 'bold 40px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Tofi9', 128, 34);
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const g = cv.getContext('2d'); g.fillStyle = 'rgba(14,18,24,.85)'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#ffd25a'; g.font = 'bold 40px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(TOFI.name, 128, 34);
   const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.225), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); tag.position.set(6.3, 2.1, 3.4); it.group.add(tag);
   it.updaters.push(() => { const c = mgr.camera; tag.quaternion.copy(c.quaternion); });
   // lights
@@ -119,6 +120,6 @@ export function buildProfs({ mats, tex }, mgr) {
   it.addExit(5, D, 0, -1, 0, { standOff: 1.2, doorH: 2.4, markerScale: 0.7, markerY: 2.6, label: 'Sortir' });
   it.spawns.push({ x: 5, z: D - 2.2, yaw: 0 });
   const tofiCam = { pos: new THREE.Vector3(6.3, 1.65, 5.9), target: new THREE.Vector3(6.3, 1.5, 3.4), fov: 50 };
-  it.stations.push({ x: 6.3, z: 4.3, r: 1.8, label: 'parler', where: 'Tofi9', start: (m) => (m.game && m.game.phase === 'find' ? createTofiIntro(m, tofiCam) : createTofiMode(m, tofiCam)) });
+  it.stations.push({ x: 6.3, z: 4.3, r: 1.8, label: 'parler', where: TOFI.name, start: (m) => (m.game && m.game.phase === 'find' ? createTofiIntro(m, tofiCam) : createTofiMode(m, tofiCam)) });
   return it.finalize();
 }

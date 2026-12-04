@@ -1,6 +1,7 @@
 import { icon } from './icons.js';
 import { sendFinish, esc } from '../net/mail.js';
 import { audio } from '../game/audio.js';
+import { BOSS_NAMES, TOFI, DEAN_LABEL } from '../data/people.js';
 
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || '/';
 /** Names shown in the credits: edit here. */
@@ -10,8 +11,8 @@ export const CREDITS = {
   sections: [
     ['Conception & développement', ['LAMRISSI Bahaa-eddine']],
     ['Le monde', ['Faculté des Sciences et Techniques de Settat', 'Modélisation 3D du campus et des intérieurs']],
-    ['Les professeurs', ['Tal7a', 'Polfan', 'Po3iyad', 'Shipani', '3apod', '9ash9ashi', 'L7arti', 'Pnmkhlof', 'Nasserdine']],
-    ['Les personnages', ['Tofi9 — le seul professeur épargné', 'Le Doyen — Abdelmajid FARCHI', 'Toi — le héros de la FST']],
+    ['Les professeurs', Object.values(BOSS_NAMES)],
+    ['Les personnages', [`${TOFI.name} — le seul professeur épargné`, DEAN_LABEL, 'Toi — le héros de la FST']],
     ['Technologies', ['Three.js r170 — rendu 3D WebGL', 'Vite 5 — build et serveur de développement', 'JavaScript (modules ES)', 'Web Audio API — effets sonores', 'HTMLAudioElement — musiques en boucle', 'Canvas 2D — minimap et icônes des objets', 'SVG — icônes de l\'interface', 'HTML / CSS — menus, HUD et écrans', 'Playwright — tests automatisés']],
     ['Remerciements', ['À toute la FST', 'Et à toi, merci d\'avoir joué']],
   ],

@@ -1,5 +1,6 @@
 import { ITEMS, EFFECT_NAMES, EFFECT_COLORS, iconURL } from './items.js';
 import { icon } from '../ui/icons.js';
+import { TOFI } from '../data/people.js';
 
 const CSS = `
 #gHud{position:absolute;inset:0;pointer-events:none;z-index:15;font-family:system-ui,sans-serif;color:#fff}
@@ -88,7 +89,7 @@ export function createGameHud(game) {
     <div class="gBarRow"><div class="gBar hp" id="gHp"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.800-8 11-8 11z"/></svg></div><div class="track"><i class="ghost"></i><i class="fill"></i><b class="tx"></b></div></div><div class="gBar hg" id="gHg"><div class="ic">${icon('drumstick')}</div><div class="track"><i class="ghost"></i><i class="fill"></i><b class="tx"></b></div></div></div>
     <div id="gHot"></div></div>
   <div id="gInv"><h3>Inventaire</h3><div class="sub">Glissez les objets pour les déplacer · sur X pour les jeter · R ou Échap pour fermer</div><div class="row" id="gInvRow"></div><div id="gTrash" title="Jeter l'objet">X</div></div>
-  <div id="gGuide"><svg class="ar" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 18-8-4-8 4z"/></svg><div><div class="nm">Tofi9</div><div class="ds"><span id="gGd">0</span><small>m</small></div></div></div>
+  <div id="gGuide"><svg class="ar" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 18-8-4-8 4z"/></svg><div><div class="nm">${TOFI.name}</div><div class="ds"><span id="gGd">0</span><small>m</small></div></div></div>
   <div id="gDlg"><div class="who"></div><div class="tx"></div><div class="go"></div></div>`;
   document.body.appendChild(root);
   const trans = document.createElement('div'); trans.id = 'gTrans'; document.body.appendChild(trans);

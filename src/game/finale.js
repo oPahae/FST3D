@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { makePerson } from '../interiors/kit.js';
 import { audio } from './audio.js';
 import { BOSSES } from './enemies.js';
+import { bossName, TOFI } from '../data/people.js';
 
 /**
  * Final cutscene, installed on Game.prototype:
@@ -90,7 +91,7 @@ export function installFinale(Game) {
     document.getElementById('gDlg').onclick = () => this.endNext && this.endNext();
     this.hud.dialog(null);
     audio.sfx('boss_die', { vol: 1.1, rate: 0.8 });
-    this.say('Nasserdine perd son énergie…', 3500);
+    this.say(`${bossName('Nasserdine')} perd son énergie…`, 3500);
   };
 
   G._finaleUpdate = function (dt) {
@@ -171,11 +172,11 @@ export function installFinale(Game) {
     const h = best.h, gy = (x, z) => C.groundHeight(x, z);
     const cast = (f.cast = { people: [], t: 0, h, cx, cz });
     ORDER.forEach((name, i) => {
-      const def = BOSSES.find((b) => b.name === name), L = LOOKS[name] || {};
+      const def = BOSSES.find((b) => b.id === name), L = LOOKS[name] || {};
       const p = makePerson({ top: L.top ?? def.shirt, bottom: L.bottom ?? def.pants, skin: L.skin, hair: L.hair, hijab: L.hijab ?? null, dress: !!L.dress, seated: false, shoes: 0x1a1a1a }); p.scale.setScalar(1.08);
       const a = h + (i - 4) * 0.19, r = 6.4 + (i % 2) * 1.1, x = cx - Math.sin(a) * r, z = cz - Math.cos(a) * r, y = gy(x, z);
       p.position.set(x, y, z); p.rotation.y = Math.atan2(cx - x, cz - z); p.visible = false;
-      const lb = label(name); lb.position.set(0, 2.25, 0); lb.visible = true; p.add(lb);
+      const lb = label(def.name); lb.position.set(0, 2.25, 0); lb.visible = true; p.add(lb);
       this.scene.add(p); cast.people.push({ name, p, x, y, z, delay: 0.5 + i * 0.28, shown: false, ph: i * 1.3 });
     });
     const gc = gy(cx, cz);
@@ -207,10 +208,10 @@ export function installFinale(Game) {
     const c = this.fin.cast;
     const A = (who, by, text) => ({ who, by, text });
     this._talk([
-      A('Pnmkhlof', 'Pnmkhlof', 'Le virus a quitté mon corps… Merci, étudiant. Sans toi, nous serions restés prisonniers de cette folie.'),
-      A('Nasserdine', 'Nasserdine', 'C\'est grâce à toi que nous sommes redevenus nous-mêmes. Tu es le héros de la FST !'),
+      A(bossName('Pnmkhlof'), 'Pnmkhlof', 'Le virus a quitté mon corps… Merci, étudiant. Sans toi, nous serions restés prisonniers de cette folie.'),
+      A(bossName('Nasserdine'), 'Nasserdine', 'C\'est grâce à toi que nous sommes redevenus nous-mêmes. Tu es le héros de la FST !'),
       A('Les professeurs', '*', 'Merci ! Merci infiniment, étudiant !'),
-      A('Shipani', 'Shipani', 'Un tel courage… La faculté ne l\'oubliera jamais.'),
+      A(bossName('Shipani'), 'Shipani', 'Un tel courage… La faculté ne l\'oubliera jamais.'),
     ], () => this._tofiComes());
     void c;
   };
@@ -221,15 +222,15 @@ export function installFinale(Game) {
     const p = makePerson({ seated: false, top: 0x7a2f8f, bottom: 0x2a2f3a, skin: 0xc08a60, hair: null, beard: 0x1a120c, shoes: 0xf0f0ee }); p.scale.setScalar(1.08);
     const x0 = c.cx - Math.sin(a0) * 9, z0 = c.cz - Math.cos(a0) * 9, x1 = c.cx - Math.sin(c.h + 0.3) * 4.4, z1 = c.cz - Math.cos(c.h + 0.3) * 4.4;
     const y0 = C.groundHeight(x0, z0), y1 = C.groundHeight(x1, z1); p.position.set(x0, y0, z0);
-    const lb = label('Tofi9'); lb.position.set(0, 2.25, 0); p.add(lb); this.scene.add(p);
+    const lb = label(TOFI.name); lb.position.set(0, 2.25, 0); p.add(lb); this.scene.add(p);
     this._burst(x0, y0 + 1, z0, 0xffffff, 1.5, 0.5);
     c.tofi = { p, x0, y0, z0, x1, z1, t0: c.t, y1, onArrive: () => {
       this._talk([
-        { who: 'Tofi9', by: null, text: 'Bravo ! Je savais que tu y arriverais. Toute la FST te félicite !' },
-        { who: 'Tofi9', by: null, text: 'Viens, le Doyen veut te parler.' },
+        { who: TOFI.name, by: null, text: 'Bravo ! Je savais que tu y arriverais. Toute la FST te félicite !' },
+        { who: TOFI.name, by: null, text: 'Viens, le Doyen veut te parler.' },
       ], () => this._castEnd());
     } };
-    this.say('Tofi9 arrive…', 2500);
+    this.say(`${TOFI.name} arrive…`, 2500);
   };
 
   G._castEnd = function () {
