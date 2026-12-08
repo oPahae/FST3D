@@ -35,19 +35,19 @@
 //   Nasserdine: 'ENIDRESSAN',
 // };
 export const BOSS_NAMES = {
-  Tal7a: 'POGRON',
-  Polfan: 'WITCH ',
-  Po3iyad: 'WARHAMMER TITAN',
-  Shipani: 'SLM HH',
-  '3apod': 'ENDER MAN',
-  '9ash9ashi': 'WARDEN',
-  L7arti: 'ENDER DRAGON',
-  Pnmkhlof: 'WITHER SKELETON',
-  Nasserdine: 'WITHER BOSS',
+  Tal7a: 'Analyse 2',
+  Polfan: 'Réactivité chimique ',
+  Po3iyad: 'Thermodynamique',
+  Shipani: 'Electrostatique',
+  '3apod': 'Circuits électriques',
+  '9ash9ashi': 'Algèbre 2',
+  L7arti: 'Analyse 3',
+  Pnmkhlof: 'Bases de données',
+  Nasserdine: 'Sécurité des réseaux',
 };
 
 /** Le professeur épargné : vendeur de la Buvette des profs. */
-export const TOFI = { name: 'NORO' };
+export const TOFI = { name: '9ifot' };
 
 /** Le Doyen de la FST. */
 export const DEAN = { title: 'Le Doyen', name: 'Lionel MESSI' };
