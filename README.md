@@ -208,7 +208,7 @@ fst3D/
 │   ├── main.js                Démarrage, boucle principale, entrées clavier
 │   ├── config.js              Réglages de rendu
 │   ├── CampusWorld.js         Assemblage du campus extérieur
-│   ├── data/people.js         ⭐ Noms des professeurs, de Tofi9 et du Doyen
+│   ├── data/people.js         Noms des professeurs, de Tofi9 et du Doyen
 │   ├── layout/                Chargement de WorldLayout.json
 │   ├── architecture/          Génération des bâtiments (façades, toits, escaliers, passages)
 │   │   ├── configs/           Description de chaque bâtiment
