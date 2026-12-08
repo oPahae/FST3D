@@ -47,10 +47,10 @@ export const BOSS_NAMES = {
 };
 
 /** Le professeur épargné : vendeur de la Buvette des profs. */
-export const TOFI = { name: '9ifot' };
+export const TOFI = { name: 'NORO' };
 
 /** Le Doyen de la FST. */
-export const DEAN = { title: 'Le Doyen', name: 'Lionel MESSI' };
+export const DEAN = { title: 'Le Doyen', name: 'Rivaldo YEAGER' };
 
 // ---- dérivés (ne pas modifier) ----------------------------------------------------------------
 /** nom affiché d'un boss à partir de son identifiant interne */
