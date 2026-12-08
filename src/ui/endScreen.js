@@ -20,7 +20,7 @@ export const CREDITS = {
 
 const profileLinks = `
   <span class="profile-links">
-    <a class="profile-link" href="https://www.linkedin.com/in/TON-IDENTIFIANT/"
+    <a class="profile-link" href="linkedin.com/in/bahaa-eddine-lamrissi-81366528a/"
        target="_blank" rel="noopener noreferrer">
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
         <rect width="24" height="24" rx="4" fill="#0A66C2"/>
@@ -32,7 +32,7 @@ const profileLinks = `
       LinkedIn
     </a>
 
-    <a class="profile-link" href="https://github.com/TON-PSEUDO"
+    <a class="profile-link" href="https://github.com/oPahae"
        target="_blank" rel="noopener noreferrer">
       <svg viewBox="0 0 16 16" width="22" height="22"
            fill="currentColor" aria-hidden="true">
