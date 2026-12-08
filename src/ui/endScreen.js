@@ -18,6 +18,40 @@ export const CREDITS = {
   ],
 };
 
+const profileLinks = `
+  <span class="profile-links">
+    <a class="profile-link" href="https://www.linkedin.com/in/TON-IDENTIFIANT/"
+       target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <rect width="24" height="24" rx="4" fill="#0A66C2"/>
+        <path fill="#fff" d="M4 9h3.5v11H4z M5.75 3.7a2 2 0 1 0 0 4
+          2 2 0 0 0 0-4z M10 9h3.3v1.5c.6-1 1.8-1.8 3.5-1.8
+          3.4 0 4.2 2.1 4.2 5.1V20h-3.5v-5.5c0-1.5 0-3-1.9-3
+          s-2.2 1.5-2.2 2.9V20H10z"/>
+      </svg>
+      LinkedIn
+    </a>
+
+    <a class="profile-link" href="https://github.com/TON-PSEUDO"
+       target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 16 16" width="22" height="22"
+           fill="currentColor" aria-hidden="true">
+        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59
+          .4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94
+          -.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58
+          1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07
+          -1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02
+          .08-2.12 0 0 .67-.21 2.2.82a7.5 7.5 0 0 1 4 0c1.53-1.04 2.2-.82
+          2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15
+          0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48
+          0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8
+          c0-4.42-3.58-8-8-8z"/>
+      </svg>
+      GitHub
+    </a>
+  </span>
+`;
+
 const CSS = `
 #gEnd{position:fixed;inset:0;z-index:150;display:flex;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#07050f;opacity:0;transition:opacity 1.2s}
 #gEnd.on{opacity:1}
@@ -60,7 +94,46 @@ const CSS = `
 #gEnd .roll p{margin:7px 0;font-size:clamp(15px,1.8vw,21px);color:#f3ecff}
 #gEnd .roll .big{font-size:clamp(34px,5vw,58px);font-weight:900;margin-top:10vh;background:linear-gradient(180deg,#fff,#ffd25a);-webkit-background-clip:text;background-clip:text;color:transparent}
 @media (max-height:760px){#gEnd h1{font-size:clamp(38px,6vw,70px)}#gEnd .left{gap:12px;padding:16px 30px}#gEnd .st{padding:8px 14px}}
-@media (max-width:820px){#gEnd{flex-direction:column;overflow:auto}#gEnd .right{min-height:46vh;flex:none}#gEnd .left{flex:none}}`;
+@media (max-width:820px){#gEnd{flex-direction:column;overflow:auto}#gEnd .right{min-height:46vh;flex:none}#gEnd .left{flex:none}}
+#gEnd .profile-links {
+  display: inline-flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+#gEnd .profile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border: 1px solid #54476c;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #30263f, #181322);
+  color: #fff;
+  font: 600 14px/1.2 system-ui, sans-serif;
+  text-decoration: none;
+  box-shadow: 0 3px 10px #0005;
+  transition: border-color .18s, background .18s;
+}
+
+#gEnd .profile-link:hover,
+#gEnd .profile-link:focus-visible {
+  border-color: #ffd25a;
+  background: #382e42;
+}
+
+#gEnd .profile-link:focus-visible {
+  outline: 2px solid #ffd25a;
+  outline-offset: 3px;
+}
+
+#gEnd .roll:has(.profile-links:hover),
+#gEnd .roll:focus-within {
+  animation-play-state: paused;
+}
+`;
 
 const STAR = (on) => `<svg viewBox="0 0 24 24" class="${on ? '' : 'off'}"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="#ffc928" stroke="#a86a00" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 
@@ -82,6 +155,7 @@ export function rate(timeS, deaths) {
 function creditSections() {
   const list = Object.values((audio.config && audio.config.music) || {}).filter((m) => m && m.title && m.owner).map((m) => `${esc(m.title)} — ${esc(m.owner)}`);
   const out = CREDITS.sections.map(([h, l]) => [h, l.map(esc)]);
+  out.find(([titre]) => titre === 'Conception & développement')[1].push(profileLinks);
   if (list.length) { const i = out.findIndex(([h]) => h === 'Technologies'); out.splice(i < 0 ? out.length : i + 1, 0, ['Musiques', list]); }
   return out;
 }
@@ -111,7 +185,8 @@ export function showEnd({ time, deaths, monsters, bosses, diamonds, onReplay }) 
     <div class="right"><div class="roll">
       <div class="big">${CREDITS.title}</div>
       ${creditSections().map(([h, l]) => `<h2>${esc(h)}</h2>${l.map((x) => `<p>${x}</p>`).join('')}`).join('')}
-      <div class="big" style="margin-bottom:30vh">Fin</div>
+      <div class="big">Fin</div>
+<p style="margin-bottom:30vh">${profileLinks}</p>
     </div></div>`;
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('on'));
