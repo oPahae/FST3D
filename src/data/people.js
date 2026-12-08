@@ -23,23 +23,34 @@
 //   Pnmkhlof: 'Pnmkhlof',
 //   Nasserdine: 'Nasserdine',
 // };
+// export const BOSS_NAMES = {
+//   Tal7a: 'A7LAT',
+//   Polfan: 'NAFLOP',
+//   Po3iyad: 'DAYI3OP',
+//   Shipani: 'INAPIHS',
+//   '3apod': 'DOPA3',
+//   '9ash9ashi': 'IHSA9HSA9',
+//   L7arti: 'ITRA7L',
+//   Pnmkhlof: 'FOLHKMNP',
+//   Nasserdine: 'ENIDRESSAN',
+// };
 export const BOSS_NAMES = {
-  Tal7a: 'A7LAT',
-  Polfan: 'NAFLOP',
-  Po3iyad: 'DAYI3OP',
-  Shipani: 'INAPIHS',
-  '3apod': 'DOPA3',
-  '9ash9ashi': 'IHSA9HSA9',
-  L7arti: 'ITRA7L',
-  Pnmkhlof: 'FOLHKMNP',
-  Nasserdine: 'ENIDRESSAN',
+  Tal7a: 'POGRON',
+  Polfan: 'WITCH ',
+  Po3iyad: 'WARHAMMER TITAN',
+  Shipani: 'SLM HH',
+  '3apod': 'ENDER MAN',
+  '9ash9ashi': 'WARDEN',
+  L7arti: 'ENDER DRAGON',
+  Pnmkhlof: 'WITHER SKELETON',
+  Nasserdine: 'WITHER BOSS',
 };
 
 /** Le professeur épargné : vendeur de la Buvette des profs. */
-export const TOFI = { name: '9IFOT' };
+export const TOFI = { name: 'NORO' };
 
 /** Le Doyen de la FST. */
-export const DEAN = { title: 'Le Doyen', name: 'IHCRAF DIJAMLEDBA' };
+export const DEAN = { title: 'Le Doyen', name: 'Lionel MESSI' };
 
 // ---- dérivés (ne pas modifier) ----------------------------------------------------------------
 /** nom affiché d'un boss à partir de son identifiant interne */
